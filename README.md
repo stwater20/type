@@ -1,4 +1,6 @@
-# Word Blade 字刃勇者
+# ⚔️ Word Blade 字刃勇者｜英文打字冒險遊戲
+
+**▶ 立即遊玩：<https://stwater20.github.io/type/>**
 
 英文打字冒險遊戲。怪物頭上掛著英文單字，打對一個字母，勇者就揮劍砍一下；打完整個字，怪物就被消滅。怪物走到勇者面前會扣血。
 
@@ -53,3 +55,7 @@ js/game.js     遊戲引擎：繪圖、怪物、輸入、計分、音效
 ```
 
 想加自己的單字，編輯 `js/words.js`，格式是 `英文:中文`，用逗號分隔。
+
+---
+
+由 [SecTools.tw](https://sectools.tw/) 製作與維護，更多免費線上工具與小遊戲：[sectools.tw/tools](https://sectools.tw/tools)
