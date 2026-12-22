@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Word Blade 字刃勇者｜免費英文打字練習遊戲・線上打怪闖關</title>
+<title>Word Blade 字刃勇者｜國小國中英文打字練習遊戲・線上打怪闖關</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="免費線上英文打字遊戲：打出怪物頭上的英文單字，勇者就會揮劍斬敵。五個關卡、魔王戰、無盡模式，附中文字義邊玩邊背單字，即時顯示 WPM 與正確率，電腦手機都能玩，免下載免註冊。">
-<meta name="keywords" content="英文打字, 打字練習, 打字遊戲, 英打練習, 英打遊戲, 線上打字, 打字速度測試, WPM, 背單字遊戲, 英文單字, typing game, typing practice">
+<meta name="description" content="免費線上英文打字遊戲，分國小、國中、高手三條路線：國小從字母開始並有螢幕鍵盤指法教學，國中練會考單字與片語，高手挑戰大小寫、標點與名言。打出怪物頭上的單字，勇者就揮劍斬敵，附中文字義，即時顯示 WPM 與正確率，免下載免註冊。">
+<meta name="keywords" content="英文打字, 打字練習, 打字遊戲, 國小英打, 國中英文單字, 會考單字, 指法練習, 英打指法, 英打練習, 英打遊戲, 線上打字, 打字速度測試, WPM, 背單字遊戲, 英文單字, typing game, typing practice">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://type.sectools.tw/">
 <meta name="theme-color" content="#0d1330">
@@ -53,7 +53,7 @@
   "mainEntity": [
     { "@type": "Question", "name": "Word Blade 要怎麼玩？", "acceptedAnswer": { "@type": "Answer", "text": "直接用鍵盤打出怪物頭上的英文單字。第一個字母決定鎖定哪一隻怪物，打對一個字母勇者就揮劍攻擊，打完整個字怪物就被消滅。怪物走到勇者面前會扣血。" } },
     { "@type": "Question", "name": "需要下載或註冊嗎？", "acceptedAnswer": { "@type": "Answer", "text": "不需要。打開網頁就能玩，完全免費。最高分和關卡進度會存在你自己的瀏覽器裡。" } },
-    { "@type": "Question", "name": "適合什麼程度的人練習英文打字？", "acceptedAnswer": { "@type": "Answer", "text": "有簡單（約 20 WPM）、普通（約 35 WPM）、困難（50 WPM 以上）三種難度，從剛學英打的小學生到想提升速度的上班族都適用。" } },
+    { "@type": "Question", "name": "適合什麼程度的人練習英文打字？", "acceptedAnswer": { "@type": "Answer", "text": "遊戲分三條路線：國小路線從字母開始，搭配螢幕鍵盤教你每個字母用哪根手指；國中路線練習會考常用單字、片語與諺語；高手路線加入大小寫、標點符號與英文名言。怪物速度也會依你的打字速度自動調整。" } },
     { "@type": "Question", "name": "手機可以玩嗎？", "acceptedAnswer": { "@type": "Answer", "text": "可以。點一下畫面就會叫出鍵盤，記得切換成英文輸入法。用實體鍵盤的電腦體驗最好。" } }
   ]
 }
@@ -88,8 +88,12 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
     <div class="hud-group">
       <div id="hp" class="hearts" aria-label="生命值"></div>
       <div class="stage-info">
-        <div id="stageName" class="stage-name">晨光森林</div>
+        <div id="stageName" class="stage-name"></div>
         <div class="prog"><div id="progFill" class="prog-fill"></div></div>
+      </div>
+      <div id="ult" class="ult" title="連擊累積能量，滿了按 Enter 施放">
+        <div class="ult-bar"><div id="ultFill" class="ult-fill"></div></div>
+        <div id="ultLabel" class="ult-label">必殺技</div>
       </div>
     </div>
     <div class="hud-group stats">
@@ -107,6 +111,8 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
     <div id="bossPips" class="boss-pips"></div>
   </div>
 
+  <div id="cine" aria-hidden="true"><i class="cine-bar top"></i><i class="cine-bar bot"></i></div>
+
   <div id="banner" hidden>
     <div id="bEyebrow" class="b-eyebrow"></div>
     <div id="bTitle" class="b-title"></div>
@@ -116,77 +122,147 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
   <div id="toast" role="status" hidden></div>
   <button id="tapHint" type="button" hidden>點這裡叫出鍵盤</button>
 
-  <!-- 主選單 -->
-  <section id="menu" class="overlay">
-    <div class="panel menu-panel">
-      <div class="logo">
+  <div id="vkbd" hidden aria-hidden="true">
+    <div id="vkHint" class="vk-hint"></div>
+    <div id="vkRows" class="vk-rows"></div>
+  </div>
+
+  <!-- 首頁：選路線 -->
+  <section id="home" class="overlay screen">
+    <div class="home-wrap">
+      <header class="home-head">
         <h1 class="logo-h1"><span class="logo-en">WORD<span>BLADE</span></span><span class="logo-zh">字刃勇者</span></h1>
-        <p class="tagline">打出怪物頭上的英文單字，勇者就會揮劍斬敵。</p>
+        <p class="tagline">打出怪物頭上的英文單字，勇者就會揮劍斬敵。先選你的修練之路：</p>
+      </header>
+
+      <div class="tracks" id="tracks">
+        <button type="button" class="track-card" data-track="kids">
+          <canvas class="track-art" width="160" height="120" aria-hidden="true"></canvas>
+          <span class="track-badge">國小</span>
+          <b class="track-title">小勇者訓練營</b>
+          <span class="track-desc">從字母開始，螢幕鍵盤教你每個字用哪根手指</span>
+          <span class="track-sample"><kbd>a</kbd><kbd>cat</kbd><kbd>apple</kbd></span>
+          <span class="track-meta"><span class="track-stars" data-stars="kids">★ 0 / 15</span><span>約 10–25 WPM</span></span>
+          <span class="track-key">1</span>
+        </button>
+        <button type="button" class="track-card" data-track="teen">
+          <canvas class="track-art" width="160" height="120" aria-hidden="true"></canvas>
+          <span class="track-badge">國中</span>
+          <b class="track-title">會考單字挑戰</b>
+          <span class="track-desc">會考常用單字、片語與英文諺語，邊打邊背</span>
+          <span class="track-sample"><kbd>library</kbd><kbd>give up</kbd></span>
+          <span class="track-meta"><span class="track-stars" data-stars="teen">★ 0 / 15</span><span>約 25–45 WPM</span></span>
+          <span class="track-key">2</span>
+        </button>
+        <button type="button" class="track-card" data-track="pro">
+          <canvas class="track-art" width="160" height="120" aria-hidden="true"></canvas>
+          <span class="track-badge">高手</span>
+          <b class="track-title">高手殿堂</b>
+          <span class="track-desc">進階字彙、大小寫與標點，用名言決戰魔王</span>
+          <span class="track-sample"><kbd>Wi-Fi</kbd><kbd>ephemeral</kbd></span>
+          <span class="track-meta"><span class="track-stars" data-stars="pro">★ 0 / 15</span><span>50+ WPM</span></span>
+          <span class="track-key">3</span>
+        </button>
       </div>
 
-      <div class="field">
-        <div class="field-k">模式</div>
-        <div class="seg" id="modeSeg" role="radiogroup">
-          <button type="button" data-mode="adventure" role="radio"><b>冒險模式</b><small>五個關卡・各有魔王</small></button>
-          <button type="button" data-mode="endless" role="radio"><b>無盡模式</b><small>一波接一波・拼最高分</small></button>
-        </div>
-      </div>
-
-      <div class="field" id="stageField">
-        <div class="field-k">起始關卡</div>
-        <div class="chips" id="stageChips"></div>
-      </div>
-
-      <div class="field">
-        <div class="field-k">難度</div>
-        <div class="seg seg-3" id="diffSeg" role="radiogroup">
-          <button type="button" data-diff="easy" role="radio"><b>簡單</b><small>約 20 WPM</small></button>
-          <button type="button" data-diff="normal" role="radio"><b>普通</b><small>約 35 WPM</small></button>
-          <button type="button" data-diff="hard" role="radio"><b>困難</b><small>50+ WPM</small></button>
-        </div>
-      </div>
-
-      <div class="toggles">
-        <label class="toggle"><input type="checkbox" id="optMeaning"><span>顯示中文字義</span></label>
-        <label class="toggle"><input type="checkbox" id="optSound"><span>音效</span></label>
-      </div>
-
-      <button id="btnStart" class="btn-primary" type="button">開始冒險 <kbd>Enter</kbd></button>
-      <div id="bestLine" class="best-line"></div>
-
-      <ul class="howto">
-        <li><kbd>A–Z</kbd> 打出怪物頭上的字，第一個字母決定鎖定誰</li>
-        <li><kbd>Backspace</kbd> 放棄目前目標　<kbd>Esc</kbd> 暫停</li>
-        <li>金色光環的怪物有獎勵：<span class="c-heal">♥ 補血</span>　<span class="c-frost">❄ 冰凍</span>　<span class="c-bomb">✸ 炸彈</span></li>
-      </ul>
-
-      <details class="about">
-        <summary>關於這個英文打字遊戲</summary>
-        <div class="about-body">
-          <p>Word Blade 字刃勇者是一款免費的線上英文打字練習遊戲。怪物頭上掛著英文單字，你打得越快越準，勇者就砍得越快。不用下載、不用註冊，打開網頁就能練英打。</p>
-          <h2>遊戲特色</h2>
-          <ul>
-            <li><b>冒險模式</b>：晨光森林、月影沼澤、冰晶洞窟、熔岩山脈、暗影城堡五個關卡，每關最後都有魔王，要打出整句英文才能擊倒。</li>
-            <li><b>無盡模式</b>：一波比一波快，每五波出現魔王，挑戰自己的最高分。</li>
-            <li><b>邊玩邊背單字</b>：約 300 個常用英文單字與 30 句英文諺語，全部附中文字義。</li>
-            <li><b>打字速度測試</b>：即時顯示 WPM（每分鐘字數）、正確率與連擊，結算時列出你最常打錯的字母。</li>
-            <li><b>三種難度</b>：簡單約 20 WPM、普通約 35 WPM、困難 50 WPM 以上。</li>
+      <div class="home-foot panel">
+        <div class="home-actions">
+          <button id="btnSettings" class="btn-ghost" type="button">⚙ 設定</button>
+          <ul class="howto">
+            <li><kbd>A–Z</kbd> 打出單字，第一個字母決定鎖定誰</li>
+            <li><kbd>Enter</kbd> 能量滿時施放必殺技　<kbd>Backspace</kbd> 換目標　<kbd>Esc</kbd> 暫停</li>
           </ul>
-          <h2>常見問題</h2>
-          <h3>要怎麼玩？</h3>
-          <p>直接用鍵盤打出怪物頭上的英文單字。第一個字母決定鎖定哪一隻怪物，打對一個字母勇者就揮劍攻擊，打完整個字怪物就被消滅。</p>
-          <h3>需要下載或註冊嗎？</h3>
-          <p>不需要，完全免費。最高分和關卡進度會存在你自己的瀏覽器裡。</p>
-          <h3>適合什麼程度？</h3>
-          <p>從剛學英打的小學生到想提升速度的上班族都適用，可以依程度選擇難度。</p>
-          <h3>手機可以玩嗎？</h3>
-          <p>可以，點一下畫面就會叫出鍵盤，記得切換成英文輸入法。用實體鍵盤的電腦體驗最好。</p>
         </div>
-      </details>
 
-      <footer class="credit">由 <a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw</a> 製作・更多免費工具與小遊戲：<a href="https://sectools.tw/tools" target="_blank" rel="noopener">sectools.tw/tools</a>
-        <div class="st-support"><a class="st-coffee" href="https://sectools.tw/support" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>小額贊助</span></a></div>
-      </footer>
+        <details class="about">
+          <summary>關於這個英文打字遊戲</summary>
+          <div class="about-body">
+            <p>Word Blade 字刃勇者是一款免費的線上英文打字練習遊戲。怪物頭上掛著英文單字，你打得越快越準，勇者就砍得越快。不用下載、不用註冊，打開網頁就能練英打。</p>
+            <h2>三條修練路線</h2>
+            <ul>
+              <li><b>國小・小勇者訓練營</b>：從基本列字母開始，再到三到六個字母的常用單字。畫面下方的螢幕鍵盤會亮出下一個字母，並用顏色告訴你該用哪根手指，適合剛學英打的孩子。</li>
+              <li><b>國中・會考單字挑戰</b>：國中會考常見單字、常用片語與英文諺語，全部附中文字義。</li>
+              <li><b>高手殿堂</b>：進階字彙、程式術語、大小寫與標點符號，魔王會用英文名言對決。</li>
+            </ul>
+            <h2>遊戲特色</h2>
+            <ul>
+              <li><b>冒險地圖</b>：每條路線五個關卡，每關最後都有魔王，依正確率拿一到三顆星。</li>
+              <li><b>無盡模式</b>：一波比一波快，每五波出現魔王，挑戰自己的最高分。</li>
+              <li><b>自動調整速度</b>：怪物速度會跟著你的打字速度變化，太難會放慢、太簡單會加快。</li>
+              <li><b>必殺技與連擊</b>：連續打對累積能量，滿了按 Enter 施放字刃風暴，一次清光小怪。</li>
+              <li><b>打字速度測試</b>：即時顯示 WPM（每分鐘字數）與正確率，結算時列出你最常打錯的按鍵。</li>
+            </ul>
+            <h2>常見問題</h2>
+            <h3>要怎麼玩？</h3>
+            <p>直接用鍵盤打出怪物頭上的英文單字。第一個字母決定鎖定哪一隻怪物，打對一個字母勇者就揮劍攻擊，打完整個字怪物就被消滅。</p>
+            <h3>需要下載或註冊嗎？</h3>
+            <p>不需要，完全免費。星星、最高分和關卡進度會存在你自己的瀏覽器裡。</p>
+            <h3>適合什麼程度？</h3>
+            <p>國小路線適合剛開始學英打的孩子，國中路線適合準備會考的學生，高手路線適合想挑戰速度的大人。</p>
+            <h3>手機可以玩嗎？</h3>
+            <p>可以，點一下畫面就會叫出鍵盤，記得切換成英文輸入法。用實體鍵盤的電腦體驗最好。</p>
+          </div>
+        </details>
+
+        <footer class="credit">由 <a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw</a> 製作・更多免費工具與小遊戲：<a href="https://sectools.tw/tools" target="_blank" rel="noopener">sectools.tw/tools</a>
+          <div class="st-support"><a class="st-coffee" href="https://sectools.tw/support" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>小額贊助</span></a></div>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- 關卡地圖 -->
+  <section id="map" class="overlay screen" hidden>
+    <div class="map-wrap">
+      <header class="map-head">
+        <button id="btnBack" class="btn-ghost btn-sm" type="button">← 換路線 <kbd>Esc</kbd></button>
+        <div class="map-title-wrap">
+          <div id="mapBadge" class="map-badge">國小</div>
+          <h2 id="mapTitle" class="map-title">小勇者訓練營</h2>
+        </div>
+        <button id="btnSettings2" class="icon-btn" type="button" aria-label="設定">⚙</button>
+      </header>
+
+      <ol id="stagePath" class="stage-path"></ol>
+
+      <div class="map-detail panel">
+        <div class="md-main">
+          <div id="mdEyebrow" class="md-eyebrow">STAGE 1</div>
+          <h3 id="mdName" class="md-name">晨光森林</h3>
+          <div id="mdSub" class="md-sub"></div>
+          <div id="mdWords" class="md-words"></div>
+          <div id="mdBest" class="md-best"></div>
+        </div>
+        <div class="md-actions">
+          <button id="btnPlay" class="btn-primary" type="button">開始挑戰 <kbd>Enter</kbd></button>
+          <button id="btnEndless" class="btn-ghost" type="button">無盡模式<span id="endlessBest" class="endless-best"></span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="settings" class="overlay" hidden>
+    <div class="panel small-panel settings-panel" role="dialog" aria-labelledby="setTitle">
+      <h2 id="setTitle" class="res-title">設定</h2>
+      <label class="toggle"><input type="checkbox" id="optMeaning"><span>顯示中文字義</span></label>
+      <label class="toggle"><input type="checkbox" id="optSound"><span>音效</span></label>
+      <div class="field">
+        <div class="field-k">螢幕鍵盤指法指引</div>
+        <div class="seg seg-3" id="vkSeg" role="radiogroup">
+          <button type="button" role="radio" data-vk="auto"><b>自動</b><small>國小開啟</small></button>
+          <button type="button" role="radio" data-vk="on"><b>開啟</b><small>每條路線</small></button>
+          <button type="button" role="radio" data-vk="off"><b>關閉</b><small>不顯示</small></button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-k">畫面特效</div>
+        <div class="seg" id="fxSeg" role="radiogroup">
+          <button type="button" role="radio" data-fx="high"><b>華麗</b><small>光影、殘影、全特效</small></button>
+          <button type="button" role="radio" data-fx="low"><b>精簡</b><small>較省電、不晃動</small></button>
+        </div>
+      </div>
+      <button id="btnCloseSettings" class="btn-primary" type="button">完成</button>
     </div>
   </section>
 
@@ -198,7 +274,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
       <div class="btn-row">
         <button id="btnResume" class="btn-primary" type="button">繼續 <kbd>Esc</kbd></button>
         <button id="btnRestart" class="btn-ghost" type="button">重新開始</button>
-        <button id="btnQuit" class="btn-ghost" type="button">回主選單</button>
+        <button id="btnQuit" class="btn-ghost" type="button">回地圖</button>
       </div>
     </div>
   </section>
@@ -222,7 +298,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
       <div class="btn-row">
         <button id="btnNext" class="btn-primary" type="button">下一關 <kbd>Enter</kbd></button>
         <button id="btnAgain" class="btn-ghost" type="button">再玩一次</button>
-        <button id="btnMenu" class="btn-ghost" type="button">回主選單</button>
+        <button id="btnMenu" class="btn-ghost" type="button">回地圖</button>
       </div>
     </div>
   </section>
