@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文打字速度測試｜1 分鐘測 WPM 與正確率，免費線上英打測驗</title>
+<meta name="description" content="免費線上英文打字速度測試，可選 1、3、5 分鐘。即時顯示 WPM 和正確率，測完告訴你最常打錯的鍵，不用註冊。">
+<link rel="canonical" href="https://type.sectools.tw/typing-test/">
+<meta name="theme-color" content="#0d1330">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Word Blade 字刃勇者">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:url" content="https://type.sectools.tw/typing-test/">
+<meta property="og:title" content="英文打字速度測試｜1 分鐘測 WPM 與正確率，免費線上英打測驗">
+<meta property="og:description" content="免費線上英文打字速度測試，可選 1、3、5 分鐘。即時顯示 WPM 和正確率，測完告訴你最常打錯的鍵，不用註冊。">
+<meta property="og:image" content="https://type.sectools.tw/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"字刃勇者","item":"https://type.sectools.tw/"},{"@type":"ListItem","position":2,"name":"英文打字速度測試","item":"https://type.sectools.tw/typing-test/"}]},{"@context":"https://schema.org","@type":"WebApplication","name":"英文打字速度測試","url":"https://type.sectools.tw/typing-test/","description":"免費線上英文打字速度測試，可選 1、3、5 分鐘。即時顯示 WPM 和正確率，測完告訴你最常打錯的鍵，不用註冊。","inLanguage":"zh-TW","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"為什麼打不出字？","acceptedAnswer":{"@type":"Answer","text":"多半是中文輸入法還開著。按 Shift 或切換輸入法，改成英文再打。"}},{"@type":"Question","name":"手機測得準嗎？","acceptedAnswer":{"@type":"Answer","text":"可以測，但手機是用拇指打字，成績不能和鍵盤比。"}},{"@type":"Question","name":"這個成績可以當檢定證明嗎？","acceptedAnswer":{"@type":"Answer","text":"不行，這是自我練習用的測試。需要證書請報考正式的英打檢定。"}}]}]</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;700;900&family=Silkscreen:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../pages.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../">WORD <span>BLADE</span></a>
+  <nav aria-label="網站"><a href="../elementary/">國小英打</a><a href="../junior-high/">國中單字</a><a href="../typing-test/" aria-current="page">速度測試</a><a href="../custom/">自訂單字</a></nav>
+</div></header>
+<main class="wrap">
+<h1>英文打字速度測試</h1>
+<p class="lead">點一下文章就能開始打，打下第一個字母才會計時。</p>
+<div class="row"><div class="seg" id="mins" role="group" aria-label="測驗時間"><button type="button" data-m="1" aria-pressed="true">1 分鐘</button><button type="button" data-m="3" aria-pressed="false">3 分鐘</button><button type="button" data-m="5" aria-pressed="false">5 分鐘</button></div><button id="re" class="btn" type="button">換一篇重來</button></div>
+<div class="stats"><div><b id="time">1:00</b><span>剩餘時間</span></div><div><b id="wpm">0</b><span>WPM</span></div><div><b id="acc">100%</b><span>正確率</span></div></div>
+<div class="paper"><div id="text" class="text" aria-hidden="true"></div><input id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="en" aria-label="在這裡輸入文章"></div>
+<p id="msg" class="status" role="status">打錯可以按 Backspace 修改。</p>
+<section id="res" class="result" hidden tabindex="-1"><h2 id="rh"></h2><p id="rp"></p><p id="rk" class="note"></p><div class="row"><button id="ag" class="btn main" type="button">再測一次</button><a id="tr" class="btn"></a><button id="sh" class="btn" type="button">複製成績</button></div></section>
+<h2>WPM 怎麼算</h2>
+<p>WPM 是每分鐘打幾個英文字。英打測驗習慣把五個字元（包含空白）算成一個字，所以一分鐘正確打出 200 個字元就是 40 WPM。這裡只計算最後留在畫面上而且正確的字元。</p>
+<p>正確率則是把每一次按鍵都算進去，打錯後就算改回來也會扣，這樣比較看得出手指穩不穩。</p>
+<h2>測完要練什麼</h2>
+<div class="scroll"><table><thead><tr><th>你的速度</th><th>建議</th></tr></thead><tbody>
+<tr><td>25 WPM 以下</td><td>先練指法，從<a href="../elementary/">國小路線</a>的字母開始，大人也適用</td></tr>
+<tr><td>25 到 45 WPM</td><td>練常用單字和片語，玩<a href="../junior-high/">國中路線</a></td></tr>
+<tr><td>45 WPM 以上</td><td>加上大小寫和標點，挑戰<a href="../?track=pro">高手路線</a></td></tr></tbody></table></div>
+<h2>常見問題</h2>
+<h3>為什麼打不出字？</h3>
+<p>多半是中文輸入法還開著。按 Shift 或切換輸入法，改成英文再打。</p>
+<h3>手機測得準嗎？</h3>
+<p>可以測，但手機是用拇指打字，成績不能和鍵盤比。</p>
+<h3>這個成績可以當檢定證明嗎？</h3>
+<p>不行，這是自我練習用的測試。需要證書請報考正式的英打檢定。</p>
+</main>
+<footer class="foot"><div class="wrap"><a href="../">回到打字遊戲</a><span>由 <a href="https://sectools.tw/">SecTools.tw</a> 製作</span><a href="https://sectools.tw/support">小額贊助</a></div></footer>
+<script src="../js/typing-test.js"></script>
+</body>
+</html>

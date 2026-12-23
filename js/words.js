@@ -17,7 +17,7 @@
     letters: lower(parse(`
       a:apple 蘋果, b:ball 球, c:cat 貓, d:dog 狗, e:egg 蛋, f:fish 魚, g:girl 女孩, h:hat 帽子, i:ice 冰,
       j:jam 果醬, k:kite 風箏, l:lion 獅子, m:moon 月亮, n:nose 鼻子, o:orange 柳橙, p:pig 豬, q:queen 女王,
-      r:rabbit 兔子, s:sun 太陽, t:tiger 老虎, u:umbrella 雨傘, v:van 廂型車, w:water 水, x:fox 狐狸的 x,
+      r:rabbit 兔子, s:sun 太陽, t:tiger 老虎, u:umbrella 雨傘, v:van 廂型車, w:water 水, x:box 盒子（字尾是 x）,
       y:yoyo 溜溜球, z:zebra 斑馬
     `)),
     home: lower(parse(`a:apple 蘋果, s:sun 太陽, d:dog 狗, f:fish 魚, j:jam 果醬, k:kite 風箏, l:lion 獅子, g:girl 女孩, h:hat 帽子`)),

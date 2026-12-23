@@ -609,8 +609,18 @@
   let lastWords = [];
   let monsterId = 0;
 
+  // 清單模式：每日挑戰、老師的自訂單字、錯字複習，共用同一套關卡
+  let curList = null;
+
   function stageCfg() {
     const tr = TRACKS[G.track];
+    if (G.list) {
+      const L = G.list, meta = STAGE_META[L.theme];
+      return {
+        theme: L.theme, name: L.title, en: L.en, count: L.words.length, pools: null, types: meta.types, si: -1,
+        boss: Object.assign({}, meta.boss, { hp: L.boss.length }), pace: 1, label: L.label,
+      };
+    }
     if (G.demo) return { theme: G.demoTheme || 0, name: '', en: '', count: 9999, pools: [['kids.w3', 0.5], ['kids.w4', 0.5]], types: ['slime', 'bat', 'ghost', 'wisp'], boss: null, pace: 0.9, si: 0, label: '' };
     if (G.mode === 'adventure') {
       const st = tr.stages[G.stage], meta = STAGE_META[G.stage];
@@ -628,10 +638,12 @@
     };
   }
 
+  const shuffleUnless = (L) => (L.kind === 'daily' ? L.words.slice() : shuffle(L.words));
   function newGame(trackId, mode, stage = 0, demo = false) {
     const tr = TRACKS[trackId];
     G = {
-      track: trackId, mode, demo, stage, wave: 1, demoTheme: 0,
+      list: mode === 'list' && !demo ? curList : null, queue: mode === 'list' && !demo ? shuffleUnless(curList) : null,
+      missedWords: new Map(), track: trackId, mode, demo, stage, wave: 1, demoTheme: 0,
       hp: tr.hp, maxHp: tr.hp, score: 0, combo: 0, maxCombo: 0,
       correct: 0, wrong: 0, words: 0, perfects: 0, activeTime: 0, miss: {}, hurt: 0,
       monsters: [], projectiles: [], particles: [], floaters: [], shards: [], waves: [],
@@ -658,6 +670,10 @@
   function chooseWord(pools) {
     const live = G.monsters.filter((m) => !m.dead && !m.doomed);
     const usedFirst = new Set(live.map((m) => m.word[m.typed] || m.word[0]));
+    if (G.queue) {
+      const k = G.queue.findIndex((e) => !usedFirst.has(e.w[0]));
+      return G.queue.length ? G.queue.splice(Math.max(0, k), 1)[0] : pick(G.list.words);
+    }
     const tot = pools.reduce((a, p) => a + p[1], 0);
     let best = null;
     for (let i = 0; i < 60; i++) {
@@ -723,8 +739,8 @@
 
   function spawnBoss() {
     const b = G.cfg.boss;
-    const all = pool(b.pool);
-    const phrases = shuffle(all).slice(0, b.hp);
+    const all = G.list ? G.list.boss : pool(b.pool);
+    const phrases = G.list ? all.slice() : shuffle(all).slice(0, b.hp);
     while (phrases.length < b.hp) phrases.push(pick(all));
     const tr = TRACKS[G.track];
     const total = phrases.reduce((a, p) => a + p.w.length, 0);
@@ -745,6 +761,7 @@
   // ---------- 輸入 ----------
   function inPlay() { return G && !G.demo && !G.paused && (G.phase === 'play' || G.phase === 'boss' || G.phase === 'bossIntro'); }
 
+  const sameKey = (a, b) => a === b || (!TRACKS[G.track].cs && a != null && a.toLowerCase() === b);
   function handleChar(chRaw) {
     if (!G) return;
     const tr = TRACKS[G.track];
@@ -757,12 +774,12 @@
       let best = null;
       for (const o of G.monsters) {
         if (o.dead || o.doomed || o.p < -0.02) continue;
-        if (o.word[o.typed] === ch && (!best || o.p > best.p)) best = o;
+        if (sameKey(o.word[o.typed], ch) && (!best || o.p > best.p)) best = o;
       }
       if (!best) { miss(null, null, ch); return; }
       m = G.target = best;
     }
-    if (m.word[m.typed] === ch) {
+    if (sameKey(m.word[m.typed], ch)) {
       m.typed++;
       if (!G.demo) {
         G.correct++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
@@ -849,7 +866,7 @@
     }
     if (m.shieldOn) {
       // 盾牌破了，換成真正的單字，鎖定不放
-      m.shieldOn = false; m.word = m.next.w; m.meaning = m.next.m; m.typed = 0; m.p = Math.max(0, m.p - 0.03);
+      m.shieldOn = false; m.missed = false; m.word = m.next.w; m.meaning = m.next.m; m.typed = 0; m.p = Math.max(0, m.p - 0.03);
       SFX.clang(); G.hitStop = 0.04;
       for (let i = 0; i < 16; i++) G.particles.push({ x: monsterX(m) - m.r * S, y: m.cy, vx: rand(-260, 60) * S, vy: rand(-260, 40) * S, life: rand(0.3, 0.6), t: 0, color: pick(['#9aa8d8', '#e8ecff', '#ffb547']), size: rand(3, 6) * S });
       floater(monsterX(m), m.cy - 50 * S, '破盾！', '#e8ecff', 16);
@@ -858,6 +875,7 @@
     G.target = null;
     m.doomed = true;
     if (!G.demo) {
+      noteWord(m);
       G.words++;
       G.score += Math.round(m.word.length * 20 * mult * tr.mul);
       if (!m.missed && m.word.length >= 3) {
@@ -869,6 +887,20 @@
       }
     }
     if (m.special) triggerSpecial(m);
+  }
+
+  // 錯字本：打錯的單字記下來，之後完整打對一次就扣一次
+  function noteWord(m) {
+    if (m.word.length < 2) return;
+    if (m.missed) G.missedWords.set(m.word, { w: m.word, m: m.meaning });
+    const book = store.get('wrong', []);
+    const i = book.findIndex((e) => e.w === m.word);
+    if (m.missed) {
+      if (i >= 0) book[i].n = Math.min(3, book[i].n + 1);
+      else { book.push({ w: m.word, m: m.meaning, n: 1 }); if (book.length > 60) book.shift(); }
+    } else if (i < 0) return;
+    else if (--book[i].n <= 0) book.splice(i, 1);
+    store.set('wrong', book);
   }
 
   function triggerSpecial(m) {
@@ -1312,7 +1344,8 @@
     const w = cw * word.length + iconW;
     const padX = 9 * S, h = fs * 1.5;
     let lx = monsterX(m) - w / 2;
-    lx = clamp(lx, padX + 4, W - w - padX - 4);
+    const z = G.zoom > 1.001 ? G.zoom : 1, zx = G.boss && G.phase === 'bossIntro' ? monsterX(G.boss) : heroX();
+    lx = Math.max(zx - zx / z + padX + 4, Math.min(lx, zx + (W - zx) / z - w - padX - 4));
     const ly = Math.max(m.labelY, hudBottom + fs * (settings.meaning ? 2.2 : 1.3) + (m.isBoss ? 34 : 0));
     const boxX = lx - padX, boxY = ly - fs * 1.08, boxW = w + padX * 2;
     if (isTarget && fxHigh()) {
@@ -1379,7 +1412,7 @@
     vkKeys[' '] = mk('space', 'space', FINGER_COLORS[8]); r.appendChild(vkKeys[' ']); rows.appendChild(r);
   })();
   const baseKey = (c) => (SHIFTED[c] || c.toLowerCase());
-  const needsShift = (c) => !!SHIFTED[c] || (c >= 'A' && c <= 'Z');
+  const needsShift = (c) => !!SHIFTED[c] || (TRACKS[G.track].cs && c >= 'A' && c <= 'Z');
   let vkState = '';
   function vkWanted() {
     if (!G || G.demo || window.matchMedia('(pointer: coarse)').matches || W < 560) return false;
@@ -1483,20 +1516,20 @@
 
   const toastEl = $('#toast');
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     toastEl.textContent = msg; toastEl.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => (toastEl.hidden = true), 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (toastEl.hidden = true), ms);
   }
 
   // ---------- 畫面流程 ----------
-  const homeEl = $('#home'), mapEl = $('#map'), settingsEl = $('#settings'), pauseEl = $('#pause'), resultEl = $('#result');
+  const homeEl = $('#home'), mapEl = $('#map'), settingsEl = $('#settings'), pauseEl = $('#pause'), resultEl = $('#result'), introEl = $('#intro'), shareEl = $('#share');
   const kb = $('#kb');
   const isTouch = window.matchMedia('(pointer: coarse)').matches;
   let screen = 'home';
   let mapSel = 0;
 
   function focusKb() { try { kb.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
-  function hideAll() { for (const el of [homeEl, mapEl, pauseEl, resultEl]) el.hidden = true; }
+  function hideAll() { for (const el of [homeEl, mapEl, pauseEl, resultEl, introEl, shareEl]) el.hidden = true; }
 
   function startDemo(themeIdx = 0) {
     newGame('kids', 'endless', 0, true);
@@ -1508,12 +1541,15 @@
 
   function startGame(trackId, mode, stage) {
     SFX.init();
-    settings.track = trackId; saveSettings();
+    if (mode !== 'list') { settings.track = trackId; saveSettings(); }
+    const firstTime = !store.get('played', false);
+    store.set('played', true);
     newGame(trackId, mode, stage);
     hideAll(); screen = 'game';
     hud.el.hidden = false; hideBossBar();
     syncVk(); measureLayout(); renderHud(true);
     $('#tapHint').hidden = !isTouch;
+    if (firstTime) toast(isTouch ? '打出怪物頭上的英文，勇者就會攻擊' : '直接用鍵盤打出怪物頭上的英文，勇者就會攻擊', 6000);
     focusKb();
   }
 
@@ -1525,9 +1561,64 @@
       document.querySelector(`[data-stars="${id}"]`).textContent = `★ ${p.stars.reduce((a, b) => a + b, 0)} / 15`;
     }
     document.querySelectorAll('.track-card').forEach((c) => c.classList.toggle('sel', c.dataset.track === settings.track));
+    renderTiles();
     const sel = document.querySelector(`.track-card[data-track="${settings.track}"]`);
     if (sel) sel.focus({ preventScroll: true });
   }
+
+  // 每日挑戰的連續天數：昨天或今天有完成才算延續
+  function streak() {
+    const d = store.get('daily', {});
+    return d.last === WBLists.today() || d.last === WBLists.today(-1) ? d.streak || 0 : 0;
+  }
+  const dailyBest = (level) => { const d = store.get('daily', {}); return d.last === WBLists.today() && d.best ? d.best[level] || 0 : 0; };
+  const niceDate = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+
+  function renderTiles() {
+    const n = streak(), done = store.get('daily', {}).last === WBLists.today();
+    $('#dailySub').textContent = done ? `今天完成了，連續 ${n} 天` : n ? `連續 ${n} 天，今天還沒打` : '每天一組新題目，大家都一樣';
+    const w = store.get('wrong', []).length;
+    $('#btnReviewHome').hidden = !w;
+    $('#reviewSub').textContent = `${w} 個打錯過的單字`;
+  }
+
+  function makeDaily(level) {
+    const d = WBLists.daily(level);
+    return { kind: 'daily', level, date: d.date, title: '每日挑戰', en: 'DAILY CHALLENGE', label: niceDate(d.date), words: d.words, boss: d.boss, theme: d.theme };
+  }
+  function makeCustom(c) {
+    const boss = c.words.slice().sort((a, b) => b.w.length - a.w.length).slice(0, 3);
+    return { kind: 'custom', level: c.level, title: c.title, en: 'CUSTOM WORDS', label: '自訂單字', words: c.words, boss, theme: c.words.length % 5 };
+  }
+  function makeReview(entries) {
+    const words = entries.slice(-20).map((e) => ({ w: e.w, m: e.m }));
+    // 錯字本裡有大小寫或標點的字，就用高手規則來判定
+    const level = words.some((e) => /[^a-z ]/.test(e.w)) ? 'pro' : settings.track === 'pro' ? 'teen' : settings.track;
+    return { kind: 'review', level, title: '錯字複習', en: 'WORD REVIEW', label: '複習', words, boss: words.slice().sort((a, b) => b.w.length - a.w.length).slice(0, 2), theme: 1 };
+  }
+
+  function showIntro(list) {
+    curList = list;
+    if (!G || !G.demo) startDemo(list.theme); else { G.demoTheme = list.theme; setTheme(list.theme); }
+    screen = 'intro'; hideAll(); introEl.hidden = false;
+    const daily = list.kind === 'daily';
+    $('#inEyebrow').textContent = list.en;
+    $('#inTitle').textContent = daily ? `${list.label} 每日挑戰` : list.title;
+    const n = streak(), best = daily ? dailyBest(list.level) : 0;
+    $('#inSub').textContent = daily
+      ? `今天所有人都是同一組題目，${list.words.length} 個單字加一隻魔王。${best ? `你今天的最高分是 ${best.toLocaleString()}。` : ''}${n ? `已經連續 ${n} 天。` : ''}`
+      : `${list.words.length} 個單字，先看過一遍再開始。`;
+    $('#inLevels').hidden = !daily;
+    document.querySelectorAll('#inLevels button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.level === list.level)));
+    const ul = $('#inWords');
+    ul.hidden = daily; ul.textContent = '';
+    if (!daily) for (const e of list.words) {
+      const li = document.createElement('li'), b = document.createElement('b'), m = document.createElement('span');
+      b.textContent = e.w; m.textContent = e.m; li.append(b, m); ul.appendChild(li);
+    }
+    $('#btnIntroGo').focus({ preventScroll: true });
+  }
+  const startList = () => startGame(curList.level, 'list', 0);
 
   function showMap(trackId, sel) {
     if (trackId) { settings.track = trackId; saveSettings(); }
@@ -1587,6 +1678,7 @@
       return;
     }
     const tr = TRACKS[G.track];
+    if (G.list) { listCleared(); return; }
     G.score += Math.round((G.hp * 150 + (G.hurt ? 0 : 500)) * tr.mul);
     const a = acc();
     const stars = 1 + (a >= tr.starAcc[0] ? 1 : 0) + (a >= tr.starAcc[1] && G.hurt <= 1 ? 1 : 0);
@@ -1612,6 +1704,28 @@
     });
   }
 
+  function listCleared() {
+    const tr = TRACKS[G.track], L = G.list;
+    G.score += Math.round((G.hp * 150 + (G.hurt ? 0 : 500)) * tr.mul);
+    const a = acc(), badges = [];
+    const stars = 1 + (a >= tr.starAcc[0] ? 1 : 0) + (a >= tr.starAcc[1] && G.hurt <= 1 ? 1 : 0);
+    if (!G.hurt) badges.push('無傷通關 +500');
+    if (L.kind === 'daily') {
+      // 跨過午夜才打完，仍算在開始的那一天
+      const d = store.get('daily', {}), prevDay = new Date(Date.parse(L.date) - 864e5).toISOString().slice(0, 10);
+      const same = d.last === L.date;
+      const best = same && d.best ? d.best : {};
+      const prev = best[G.track] || 0;
+      G.isNewBest = prev > 0 && G.score > prev;
+      best[G.track] = Math.max(prev, G.score);
+      const n = same ? d.streak : d.last === prevDay ? (d.streak || 0) + 1 : 1;
+      store.set('daily', { last: L.date, streak: n, best });
+      G.best = best[G.track]; G.streak = n;
+      badges.push(`連續 ${n} 天`);
+    }
+    showResult({ eyebrow: 'CLEAR', title: L.kind === 'daily' ? '今天的挑戰完成了' : `「${L.title}」全部打完`, stars, badges, next: false });
+  }
+
   function gameOver() {
     G.phase = 'over'; hero.dead = true; hero.deadT = 0;
     G.target = null;
@@ -1626,12 +1740,12 @@
         if (G.isNewBest) store.set(key, { score: G.score, wave: G.wave, wpm: wpm() });
         G.best = Math.max(b.score, G.score);
       } else {
-        G.best = progress(G.track).best[G.stage];
+        G.best = G.list ? (G.list.kind === 'daily' ? dailyBest(G.track) : 0) : progress(G.track).best[G.stage];
         G.isNewBest = false;
       }
       showResult({
         eyebrow: 'GAME OVER',
-        title: G.mode === 'endless' ? `撐到第 ${G.wave} 波` : `倒在${STAGE_META[G.stage].name}`,
+        title: G.list ? '差一點，再試一次' : G.mode === 'endless' ? `撐到第 ${G.wave} 波` : `倒在${STAGE_META[G.stage].name}`,
         stars: 0, badges: [], next: false,
       });
     }, 1400);
@@ -1660,6 +1774,11 @@
     countUp($('#rCombo'), G.maxCombo);
     countUp($('#rWords'), G.words);
     $('#rBest').textContent = Math.max(G.best || 0, G.score).toLocaleString();
+    G.result = { title, stars };
+    $('#btnMenu').textContent = G.list ? '回首頁' : '回地圖';
+    const mw = [...G.missedWords.values()];
+    $('#btnReview').hidden = mw.length < 2;
+    $('#btnReview').textContent = `複習打錯的 ${mw.length} 個單字`;
     const weak = Object.entries(G.miss).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const vkTip = settings.vk === 'off' || (settings.vk === 'auto' && !TRACKS[G.track].vk) ? '<br>可以在設定打開螢幕鍵盤，跟著顏色用對手指。' : '';
     $('#resWeak').innerHTML = weak.length
@@ -1675,6 +1794,64 @@
     (next ? btnNext : $('#btnAgain')).focus();
   }
 
+  // ---------- 分享成績 ----------
+  function shareInfo() {
+    const L = G.list, tr = TRACKS[G.track];
+    const what = L ? (L.kind === 'daily' ? `每日挑戰 ${L.label}（${tr.badge}）` : L.title) : G.mode === 'endless' ? `無盡模式第 ${G.wave} 波（${tr.badge}）` : `${STAGE_META[G.stage].name}（${tr.badge}）`;
+    const url = L && L.kind === 'daily' ? `${WBLists.SITE}?daily=${G.track}` : L && L.kind === 'custom' ? WBLists.link(L) : `${WBLists.SITE}?track=${G.track}`;
+    const stars = G.result.stars ? '★'.repeat(G.result.stars) + '☆'.repeat(3 - G.result.stars) + ' ' : '';
+    const text = `字刃勇者 ${what}\n${stars}${G.score.toLocaleString()} 分，${wpm()} WPM，正確率 ${acc()}%${G.streak > 1 ? `，連續 ${G.streak} 天` : ''}\n${L && L.kind === 'daily' ? '同一組題目，換你打打看：' : '換你打打看：'}`;
+    return { what, url, text };
+  }
+  let shareBlob = null;
+  async function openShare() {
+    const info = shareInfo(), c = $('#shareCard'), prev = ctx;
+    const x = c.getContext('2d'), cw = c.width, ch = c.height;
+    // 用目前的戰場畫面當背景
+    const k = Math.max(cw / canvas.width, ch / canvas.height), sw = cw / k, sh = ch / k;
+    x.drawImage(canvas, 0, Math.max(0, (canvas.height - sh) * 0.8), sw, sh, 0, 0, cw, ch);
+    ctx = prev;
+    const g = x.createLinearGradient(0, 0, 0, ch);
+    g.addColorStop(0, 'rgba(13,19,48,0.92)'); g.addColorStop(0.62, 'rgba(13,19,48,0.78)'); g.addColorStop(1, 'rgba(13,19,48,0.45)');
+    x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+    const put = (t, px, py, font, color, max) => { x.font = font; x.fillStyle = color; x.fillText(t, px, py, max); };
+    x.textAlign = 'left';
+    put('WORD', 64, 104, '700 52px Silkscreen, monospace', '#eef1ff'); const ww = x.measureText('WORD ').width;
+    put('BLADE', 64 + ww, 104, '700 52px Silkscreen, monospace', '#ffb547');
+    put(info.what, 64, 186, `900 44px ${UI_FONT}`, '#eef1ff', cw - 128);
+    if (G.result.stars) put('★'.repeat(G.result.stars), 64, 256, `900 52px ${UI_FONT}`, '#ffb547');
+    [[G.score.toLocaleString(), '分數'], [String(wpm()), 'WPM'], [acc() + '%', '正確率'], [String(G.maxCombo), '最大連擊']].forEach(([v, l], i) => {
+      const px = 64 + [0, 370, 600, 890][i];
+      put(v, px, 386, '800 76px "JetBrains Mono", monospace', '#ffffff', 270);
+      put(l, px, 430, `700 26px ${UI_FONT}`, '#c9cff0');
+    });
+    if (G.streak > 1) put(`連續 ${G.streak} 天`, 64, 510, `900 34px ${UI_FONT}`, '#ffb547');
+    x.textAlign = 'right'; put('type.sectools.tw', cw - 64, 580, '700 32px "JetBrains Mono", monospace', '#ffffff'); x.textAlign = 'left';
+    $('#btnLine').href = 'https://line.me/R/share?text=' + encodeURIComponent(info.text + '\n' + info.url);
+    $('#btnCopy').textContent = '複製文字與連結';
+    shareEl.hidden = false; $('#btnCopy').focus();
+    shareBlob = null; $('#btnNative').hidden = true;
+    shareBlob = await new Promise((done) => c.toBlob(done, 'image/png'));
+    $('#btnNative').hidden = !navigator.share;
+  }
+  function closeShare() { shareEl.hidden = true; $('#btnShare').focus(); }
+  async function nativeShare() {
+    const { text, url } = shareInfo(), data = { text: text + '\n' + url };
+    const file = shareBlob && new File([shareBlob], 'word-blade.png', { type: 'image/png' });
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+    try { await navigator.share(data); } catch (e) { /* 使用者取消 */ }
+  }
+  async function copyShare() {
+    const { text, url } = shareInfo();
+    try { await navigator.clipboard.writeText(text + '\n' + url); $('#btnCopy').textContent = '已複製'; }
+    catch (e) { window.prompt('複製這段文字：', text + ' ' + url); }
+  }
+  function saveCard() {
+    if (!shareBlob) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(shareBlob); a.download = 'word-blade.png'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
   // ---------- 設定 ----------
   function renderSettings() {
     $('#optMeaning').checked = settings.meaning;
@@ -1688,8 +1865,25 @@
   function closeSettings() { settingsEl.hidden = true; if (settingsReturn && settingsReturn.focus) settingsReturn.focus(); }
 
   // ---------- 事件 ----------
+  // 這條路線還沒過關過就直接開打第一關，少一個畫面
+  function pickTrack(id) {
+    SFX.init();
+    if (progress(id).cleared) showMap(id); else startGame(id, 'adventure', 0);
+  }
+  $('#btnDaily').addEventListener('click', () => showIntro(makeDaily(settings.track)));
+  $('#btnReviewHome').addEventListener('click', () => showIntro(makeReview(store.get('wrong', []))));
+  $('#inLevels').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showIntro(makeDaily(b.dataset.level)); });
+  const leaveIntro = () => { if (location.hash || location.search) history.replaceState(null, '', location.pathname); showHome(); };
+  $('#btnIntroGo').addEventListener('click', startList);
+  $('#btnIntroBack').addEventListener('click', leaveIntro);
+  $('#btnReview').addEventListener('click', () => { const w = [...G.missedWords.values()]; showIntro(makeReview(w)); });
+  $('#btnShare').addEventListener('click', openShare);
+  $('#btnNative').addEventListener('click', nativeShare);
+  $('#btnCopy').addEventListener('click', copyShare);
+  $('#btnSaveCard').addEventListener('click', saveCard);
+  $('#btnCloseShare').addEventListener('click', closeShare);
   document.querySelectorAll('.track-card').forEach((c) => {
-    c.addEventListener('click', () => { SFX.init(); showMap(c.dataset.track); });
+    c.addEventListener('click', () => pickTrack(c.dataset.track));
     const th = { kids: 0, teen: 1, pro: 4 }[c.dataset.track];
     const preview = () => { if (G && G.demo) { G.demoTheme = th; setTheme(th); } };
     c.addEventListener('mouseenter', preview);
@@ -1716,7 +1910,7 @@
   $('#btnPause').addEventListener('click', () => togglePause());
   $('#btnResume').addEventListener('click', () => togglePause(false));
   $('#btnRestart').addEventListener('click', () => startGame(G.track, G.mode, G.stage));
-  const backToMap = () => { const th = G && G.cfg ? G.cfg.theme : 0; const st = G && G.mode === 'adventure' ? G.stage : undefined; startDemo(th); showMap(null, st); };
+  const backToMap = () => { if (G && G.list) { startDemo(G.list.theme); leaveIntro(); return; } const th = G && G.cfg ? G.cfg.theme : 0; const st = G && G.mode === 'adventure' ? G.stage : undefined; startDemo(th); showMap(null, st); };
   $('#btnQuit').addEventListener('click', backToMap);
   $('#btnMenu').addEventListener('click', backToMap);
   $('#btnAgain').addEventListener('click', () => startGame(G.track, G.mode, G.stage));
@@ -1733,14 +1927,21 @@
 
     if (!settingsEl.hidden) { if (k === 'Escape') { e.preventDefault(); closeSettings(); } return; }
 
+    if (!shareEl.hidden) { if (k === 'Escape') { e.preventDefault(); closeShare(); } return; }
+    if (screen === 'intro') {
+      if (k === 'Escape') { e.preventDefault(); leaveIntro(); }
+      else if (k === 'Enter' && !onControl) { e.preventDefault(); startList(); }
+      return;
+    }
+
     if (screen === 'home') {
-      if (['1', '2', '3'].includes(k)) { e.preventDefault(); SFX.init(); showMap(TRACK_IDS[Number(k) - 1]); return; }
+      if (['1', '2', '3'].includes(k)) { e.preventDefault(); pickTrack(TRACK_IDS[Number(k) - 1]); return; }
       if (k === 'ArrowLeft' || k === 'ArrowRight') {
         e.preventDefault();
         const i = (TRACK_IDS.indexOf(settings.track) + (k === 'ArrowRight' ? 1 : 2)) % 3;
         settings.track = TRACK_IDS[i]; saveSettings(); showHome(); return;
       }
-      if (k === 'Enter' && !onControl) { e.preventDefault(); SFX.init(); showMap(settings.track); }
+      if (k === 'Enter' && !onControl) { e.preventDefault(); pickTrack(settings.track); }
       return;
     }
     if (screen === 'map') {
@@ -1828,6 +2029,16 @@
   drawTrackArt();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawTrackArt);
   startDemo(0);
-  showHome();
+  // 分享連結：#list=自訂單字、?daily=國中、?track=國小、?review
+  function route() {
+    const q = new URLSearchParams(location.search), shared = WBLists.fromHash(location.hash);
+    if (shared) showIntro(makeCustom(shared));
+    else if (location.hash.startsWith('#list=')) { showHome(); toast('這個單字連結不完整，請再跟分享的人要一次', 5000); }
+    else if (q.has('daily')) showIntro(makeDaily(TRACK_IDS.includes(q.get('daily')) ? q.get('daily') : settings.track));
+    else if (TRACK_IDS.includes(q.get('track'))) showMap(q.get('track'));
+    else showHome();
+  }
+  route();
+  window.addEventListener('hashchange', route);
   requestAnimationFrame((t) => { last = t; frame(t); });
 })();

@@ -18,7 +18,7 @@
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="https://type.sectools.tw/">
 <meta property="og:title" content="Word Blade 字刃勇者｜用打字斬妖除魔的英文打字遊戲">
-<meta property="og:description" content="打出怪物頭上的英文單字，勇者就會揮劍斬敵。五個關卡、魔王戰、無盡模式，邊玩邊背單字。免費、免下載。">
+<meta property="og:description" content="打出怪物頭上的英文單字，勇者就會揮劍斬敵。國小、國中、高手三條路線，每天一組新挑戰，老師也能出自己的單字。免費、免註冊。">
 <meta property="og:image" content="https://type.sectools.tw/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -54,13 +54,15 @@
     { "@type": "Question", "name": "Word Blade 要怎麼玩？", "acceptedAnswer": { "@type": "Answer", "text": "直接用鍵盤打出怪物頭上的英文單字。第一個字母決定鎖定哪一隻怪物，打對一個字母勇者就揮劍攻擊，打完整個字怪物就被消滅。怪物走到勇者面前會扣血。" } },
     { "@type": "Question", "name": "需要下載或註冊嗎？", "acceptedAnswer": { "@type": "Answer", "text": "不需要。打開網頁就能玩，完全免費。最高分和關卡進度會存在你自己的瀏覽器裡。" } },
     { "@type": "Question", "name": "適合什麼程度的人練習英文打字？", "acceptedAnswer": { "@type": "Answer", "text": "遊戲分三條路線：國小路線從字母開始，搭配螢幕鍵盤教你每個字母用哪根手指；國中路線練習會考常用單字、片語與諺語；高手路線加入大小寫、標點符號與英文名言。怪物速度也會依你的打字速度自動調整。" } },
+    { "@type": "Question", "name": "老師可以放自己的單字嗎？", "acceptedAnswer": { "@type": "Answer", "text": "可以。到自訂單字頁貼上課本單字，會產生一個連結和 QR code，學生打開就能用那份單字打怪，不需要帳號。" } },
     { "@type": "Question", "name": "手機可以玩嗎？", "acceptedAnswer": { "@type": "Answer", "text": "可以。點一下畫面就會叫出鍵盤，記得切換成英文輸入法。用實體鍵盤的電腦體驗最好。" } }
   ]
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Silkscreen:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Silkscreen:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Silkscreen:wght@400;700&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
 <style>
 /* SecTools.tw support */
@@ -165,6 +167,13 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         </button>
       </div>
 
+      <div class="tiles">
+        <button id="btnDaily" type="button" class="tile"><b>每日挑戰</b><span id="dailySub">每天一組新題目，大家都一樣</span></button>
+        <button id="btnReviewHome" type="button" class="tile" hidden><b>錯字複習</b><span id="reviewSub"></span></button>
+        <a class="tile" href="custom/"><b>自訂單字</b><span>貼上課本單字，用連結或 QR code 分給全班</span></a>
+        <a class="tile" href="typing-test/"><b>打字速度測試</b><span>1 分鐘測出你的 WPM</span></a>
+      </div>
+
       <div class="home-foot panel">
         <div class="home-actions">
           <button id="btnSettings" class="btn-ghost" type="button">⚙ 設定</button>
@@ -199,10 +208,16 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
             <p>不需要，完全免費。星星、最高分和關卡進度會存在你自己的瀏覽器裡。</p>
             <h3>適合什麼程度？</h3>
             <p>國小路線適合剛開始學英打的孩子，國中路線適合準備會考的學生，高手路線適合想挑戰速度的大人。</p>
+            <h3>老師可以放自己的單字嗎？</h3>
+            <p>可以。到<a href="custom/">自訂單字</a>貼上課本單字，會產生連結和 QR code，學生打開就能玩，不需要帳號。</p>
             <h3>手機可以玩嗎？</h3>
             <p>可以，點一下畫面就會叫出鍵盤，記得切換成英文輸入法。用實體鍵盤的電腦體驗最好。</p>
           </div>
         </details>
+
+        <nav class="more" aria-label="更多練習">
+          <a href="elementary/">國小英打練習</a><a href="junior-high/">國中英文單字打字</a><a href="typing-test/">英文打字速度測試</a><a href="custom/">老師出題工具</a>
+        </nav>
 
         <footer class="credit">由 <a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw</a> 製作・更多免費工具與小遊戲：<a href="https://sectools.tw/tools" target="_blank" rel="noopener">sectools.tw/tools</a>
           <div class="st-support"><a class="st-coffee" href="https://sectools.tw/support" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg><span>小額贊助</span></a></div>
@@ -266,6 +281,40 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
     </div>
   </section>
 
+  <!-- 每日挑戰／自訂單字／錯字複習的開場 -->
+  <section id="intro" class="overlay" hidden>
+    <div class="panel small-panel">
+      <div id="inEyebrow" class="res-eyebrow"></div>
+      <h2 id="inTitle" class="res-title"></h2>
+      <p id="inSub" class="in-sub"></p>
+      <div class="seg seg-3" id="inLevels" role="radiogroup" aria-label="程度">
+        <button type="button" role="radio" data-level="kids"><b>國小</b></button>
+        <button type="button" role="radio" data-level="teen"><b>國中</b></button>
+        <button type="button" role="radio" data-level="pro"><b>高手</b></button>
+      </div>
+      <ul id="inWords" class="in-words" tabindex="0" aria-label="單字列表"></ul>
+      <div class="btn-row">
+        <button id="btnIntroGo" class="btn-primary" type="button">開始 <kbd>Enter</kbd></button>
+        <button id="btnIntroBack" class="btn-ghost" type="button">回首頁</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分享成績 -->
+  <section id="share" class="overlay" hidden>
+    <div class="panel small-panel" role="dialog" aria-labelledby="shTitle">
+      <h2 id="shTitle" class="sh-title">分享成績</h2>
+      <canvas id="shareCard" width="1200" height="630" role="img" aria-label="成績圖卡"></canvas>
+      <div class="btn-row">
+        <button id="btnNative" class="btn-primary" type="button" hidden>分享圖片</button>
+        <a id="btnLine" class="btn-ghost" target="_blank" rel="noopener noreferrer">傳到 LINE</a>
+        <button id="btnCopy" class="btn-ghost" type="button">複製文字與連結</button>
+        <button id="btnSaveCard" class="btn-ghost" type="button">下載圖片</button>
+        <button id="btnCloseShare" class="btn-ghost" type="button">關閉</button>
+      </div>
+    </div>
+  </section>
+
   <!-- 暫停 -->
   <section id="pause" class="overlay" hidden>
     <div class="panel small-panel">
@@ -295,15 +344,18 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         <div><dt>最高分</dt><dd id="rBest">0</dd></div>
       </dl>
       <div id="resWeak" class="weak"></div>
+      <button id="btnReview" class="btn-ghost btn-sm" type="button" hidden></button>
       <div class="btn-row">
         <button id="btnNext" class="btn-primary" type="button">下一關 <kbd>Enter</kbd></button>
         <button id="btnAgain" class="btn-ghost" type="button">再玩一次</button>
+        <button id="btnShare" class="btn-ghost" type="button">分享成績</button>
         <button id="btnMenu" class="btn-ghost" type="button">回地圖</button>
       </div>
     </div>
   </section>
 </div>
 <script src="js/words.js"></script>
+<script src="js/lists.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
