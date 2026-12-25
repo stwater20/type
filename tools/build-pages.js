@@ -4,16 +4,16 @@ const root = path.join(__dirname, '..'), SITE = 'https://type.sectools.tw/';
 global.window = {}; (0, eval)(fs.readFileSync(path.join(root, 'js/words.js'), 'utf8'));
 const W = window.WORDS;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const NAV = [['keyboard', '鍵盤工坊'], ['elementary', '國小英打'], ['junior-high', '國中單字'], ['typing-test', '速度測試'], ['custom', '自訂單字']];
+const NAV = [['', '鍵盤工坊'], ['game', '打字遊戲'], ['elementary', '國小英打'], ['junior-high', '國中單字'], ['typing-test', '速度測試'], ['custom', '自訂單字']];
 const FONTS = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;700;900&family=Silkscreen:wght@400;700&display=swap';
 
 const words = (list) => `<ul class="words">${list.map((e) => `<li><b>${esc(e.w)}</b><span>${esc(e.m)}</span></li>`).join('')}</ul>`;
 const faqHtml = (faq) => faq.map(([q, a]) => `<h3>${q}</h3>\n<p>${a}</p>`).join('\n');
 
-function page({ slug, title, h1, desc, lead, body, faq, app, css = '', wrapFaq = false, scripts = '' }) {
-  const url = SITE + slug + '/';
-  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-    { '@type': 'ListItem', position: 1, name: '字刃勇者', item: SITE }, { '@type': 'ListItem', position: 2, name: h1, item: url }] }];
+function page({ slug, title, h1, desc, lead, body, faq, app, css = '', wrapFaq = false, scripts = '', head = '', after = '', image = 'og-image.png' }) {
+  const url = SITE + (slug && slug + '/'), up = slug ? '../' : '';
+  const ld = slug ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '鍵盤工坊', item: SITE }, { '@type': 'ListItem', position: 2, name: h1, item: url }] }] : [];
   if (app) ld.push({ '@context': 'https://schema.org', '@type': 'WebApplication', name: app, url, description: desc, inLanguage: 'zh-TW', applicationCategory: 'EducationalApplication', operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'TWD' } });
   if (faq) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) });
   const html = `<!doctype html>
@@ -21,36 +21,36 @@ function page({ slug, title, h1, desc, lead, body, faq, app, css = '', wrapFaq =
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
+${head}<title>${title}</title>
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${url}">
 <meta name="theme-color" content="#0d1330">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${up}favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Word Blade 字刃勇者">
+<meta property="og:site_name" content="${slug ? 'Word Blade 字刃勇者' : '鍵盤工坊'}">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
-<meta property="og:image" content="${SITE}og-image.png">
+<meta property="og:image" content="${SITE}${image}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="../pages.css">${css}
+<link rel="stylesheet" href="${up}pages.css">${css}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="../">WORD <span>BLADE</span></a>
-  <nav aria-label="網站">${NAV.map(([s, t]) => `<a href="../${s}/"${s === slug ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+  <a class="brand" href="${up || './'}">鍵盤工坊</a>
+  <nav aria-label="網站">${NAV.slice(1).map(([s, t]) => `<a href="${up}${s}/"${s === slug ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
 </div></header>
 <main class="wrap">
 <h1>${h1}</h1>
 <p class="lead">${lead}</p>
 ${body}
-${wrapFaq ? '<section class="about">' : ''}${faq ? `<h2>常見問題</h2>\n${faqHtml(faq)}` : ''}${wrapFaq ? '</section>' : ''}
+${after}${wrapFaq ? '<section class="about faq">' : ''}${faq ? `<h2>常見問題</h2>\n${faqHtml(faq)}` : ''}${wrapFaq ? '</section>' : ''}
 </main>
-<footer class="foot"><div class="wrap"><a href="../">回到打字遊戲</a><span>由 <a href="https://sectools.tw/">SecTools.tw</a> 製作</span><a href="https://sectools.tw/support">小額贊助</a></div></footer>
+<footer class="foot"><div class="wrap">${slug ? '<a href="../">鍵盤工坊</a><a href="../game/">打字遊戲</a>' : '<a href="game/">打字遊戲</a>'}<span>由 <a href="https://sectools.tw/">SecTools.tw</a> 製作</span><a href="https://sectools.tw/support">小額贊助</a></div></footer>
 ${scripts}
 </body>
 </html>
@@ -69,7 +69,7 @@ page({
   title: '國小英打練習｜指法圖、字母到單字的免費打字遊戲',
   desc: '給國小學生的免費英打練習。附彩色指法圖、五關練習順序和 160 個常用單字表，用打怪遊戲從基本列字母練到六個字母的單字。',
   lead: '孩子剛學英打時，最難的是記住每個鍵用哪根手指。這裡把手指分成八種顏色，遊戲畫面會亮出下一個鍵，照著顏色按就好。',
-  body: `<div class="row"><a class="btn main" href="../?track=kids">開始國小路線</a><a class="btn" href="../?daily=kids">玩今天的挑戰</a></div>
+  body: `<div class="row"><a class="btn main" href="../game/?track=kids">開始國小路線</a><a class="btn" href="../game/?daily=kids">玩今天的挑戰</a></div>
 <h2>哪根手指按哪個鍵</h2>
 <p>兩手食指放在 F 和 J，這兩個鍵上有小凸起，不用看也摸得到。其他手指依序放在旁邊，按完別的鍵就回到原位。</p>
 <div class="scroll"><div class="keys" role="img" aria-label="鍵盤指法圖，同色的鍵用同一根手指">${board}</div></div>
@@ -106,7 +106,7 @@ page({
   title: '國中英文單字打字練習｜常用單字、片語與諺語免費背單字遊戲',
   desc: `用打字背國中英文單字。收錄 ${teenCount} 個常用單字、${W.teen.phrase.length} 個片語和英文諺語，全部附中文，打錯的字會自動收進錯字複習。`,
   lead: '把單字一個字母一個字母打出來，拼字會比只用看的記得牢。遊戲裡每隻怪物都帶著單字和中文，打錯的字會自動收起來讓你再練。',
-  body: `<div class="row"><a class="btn main" href="../?track=teen">開始國中路線</a><a class="btn" href="../?daily=teen">玩今天的挑戰</a></div>
+  body: `<div class="row"><a class="btn main" href="../game/?track=teen">開始國中路線</a><a class="btn" href="../game/?daily=teen">玩今天的挑戰</a></div>
 <h2>怎麼用來準備考試</h2>
 <p>先從下面的表把不熟的字看一遍，再進遊戲打。打錯的字會收進首頁的「錯字複習」，下次完整打對才會移除。複習時可以到設定關掉中文字義，試試看還記不記得意思。</p>
 <p>要考課本某一課的單字，就到<a href="../custom/">自訂單字</a>貼上那一課，做成自己的關卡。</p>
@@ -172,7 +172,7 @@ page({
 <div class="scroll"><table><thead><tr><th>你的速度</th><th>建議</th></tr></thead><tbody>
 <tr><td>25 WPM 以下</td><td>先練指法，從<a href="../elementary/">國小路線</a>的字母開始，大人也適用</td></tr>
 <tr><td>25 到 45 WPM</td><td>練常用單字和片語，玩<a href="../junior-high/">國中路線</a></td></tr>
-<tr><td>45 WPM 以上</td><td>加上大小寫和標點，挑戰<a href="../?track=pro">高手路線</a></td></tr></tbody></table></div>`,
+<tr><td>45 WPM 以上</td><td>加上大小寫和標點，挑戰<a href="../game/?track=pro">高手路線</a></td></tr></tbody></table></div>`,
   faq: [
     ['為什麼打不出字？', '多半是中文輸入法還開著。按 Shift 或切換輸入法，改成英文再打。'],
     ['手機測得準嗎？', '可以測，但手機是用拇指打字，成績不能和鍵盤比。'],
@@ -185,25 +185,31 @@ page({
 const rate = (id, n) => `<label class="rate" style="font-weight:700"><span>${n}</span><input id="r_${id}" type="range" min="1" max="10" value="7"><output id="o_${id}">7</output></label>`;
 const meter = (a, id, b) => `<span>${a}</span><div><i id="${id}"></i></div><span>${b}</span>`;
 page({
-  slug: 'keyboard', h1: '鍵盤工坊', app: '鍵盤工坊', wrapFaq: true, css: '\n<link rel="stylesheet" href="../keyboard.css">',
+  slug: '', h1: '組一把鍵盤，敲給人聽', app: '鍵盤工坊', wrapFaq: true, image: 'og-keyboard.png', css: '\n<link rel="stylesheet" href="keyboard.css">',
+  // 以前首頁是遊戲，舊的分享連結和 QR code 要轉到新位置
+  head: `<script>if (/[?&](track|daily|review)\\b/.test(location.search) || location.hash.startsWith('#list=')) location.replace('game/' + location.search + location.hash);</script>\n`,
   title: '鍵盤模擬器｜線上組一把機械鍵盤，試聽軸體與敲擊聲，自動評分',
   desc: '免費線上機械鍵盤模擬器。自己選外殼、定位板、軸體、鍵帽和填充，用真的鍵盤敲就能聽到聲音變化，敲 20 秒由四種口味的評審打分，也能傳給朋友評分。',
-  lead: '選零件，直接敲你手邊的鍵盤，聲音會跟著變。敲滿意了就送去評分。',
-  body: `<div class="work">
+  lead: '換零件，聲音就跟著變。直接敲你手邊的鍵盤試試。',
+  body: `<div id="presets" class="presets" role="group" aria-label="現成的組合"></div>
 <section id="stage" class="stage">
+<div id="orderBar" class="orderbar" hidden><b id="obWho"></b><ul id="obNeed"></ul><button id="obGo" class="btn main" type="button">交貨</button><button id="obQuit" class="btn" type="button">放棄</button></div>
 <div id="takeBar" class="takebar" hidden><output id="tkTime">20</output><div id="tkText" class="tk-text"></div><button id="tkStop" class="btn" type="button">取消</button></div>
 <div class="fit"><div id="board" class="board" role="img" aria-label="你組的鍵盤"><div id="keys"></div></div></div>
+<p id="tryHint" class="tryhint"><span class="for-kb">現在就敲敲看你的鍵盤</span><span class="for-touch">點鍵盤上的鍵聽聲音</span></p>
 </section>
 <p id="tkMsg" class="status" role="status"></p>
 <div class="bench">
-<div id="parts" class="parts"></div>
-<aside class="side"><p class="note" style="margin:0">現在的聲音</p><h2 id="tone"></h2>
+<div class="cut"><svg id="stack" viewBox="6 22 176 216" aria-hidden="true"></svg><div id="tabs" class="tabs" role="tablist" aria-label="零件分類" aria-orientation="vertical"></div></div>
+<div class="pick"><div id="parts" class="parts" role="tabpanel"></div>
+<div id="paintbox" class="part paintbox"><h3>單顆鍵帽換色</h3><p id="paintHint" class="note"></p><div id="paint" class="dots"></div><button id="unpaint" class="link" type="button" hidden>全部恢復原色</button></div></div>
+<aside class="side" aria-label="現在的聲音"><h2 id="tone"></h2><canvas id="wave" width="600" height="110" aria-hidden="true"></canvas>
 <div class="meter">${meter('低沉', 'mPitch', '清脆')}${meter('安靜', 'mLoud', '大聲')}${meter('乾淨', 'mClean', '雜')}</div>
 <button id="go" class="btn main" type="button">敲 20 秒，送去評分</button>
-<button id="hear" class="btn" type="button">敲幾下聽聽看</button>
-<button id="dice" class="btn" type="button">隨機組一把</button>
-<div class="paintbox"><b>單顆鍵帽換色</b><p id="paintHint"></p><div id="paint" class="dots"></div><button id="unpaint" class="link" type="button" hidden>全部恢復原色</button></div></aside>
-</div></div>
+<div class="two"><button id="hear" class="btn" type="button">敲幾下</button><button id="dice" class="btn" type="button">隨機組</button></div>
+<div class="ab"><div role="group" aria-label="兩把鍵盤比較"><button id="slotA" type="button">A</button><button id="slotB" type="button">B</button></div><p id="slotHint"></p></div>
+<label class="vol"><span>音量</span><input id="vol" type="range" min="0" max="100"></label></aside>
+</div>
 <section id="result" class="result" hidden aria-label="評分結果"><h2 id="rsTitle"></h2><p id="rsSub"></p><ol id="judges" class="judges"></ol>
 <div class="row"><button id="replay" class="btn" type="button">重播我敲的</button><button id="again" class="btn" type="button">再敲一次</button><button id="card" class="btn" type="button">下載圖卡</button><button id="wav" class="btn" type="button">下載錄音</button></div>
 <div class="ask"><h2>想聽真人怎麼說？</h2><p>連結裡有這把鍵盤和你剛剛敲的 20 秒。對方不用註冊，聽完打分數，再把回覆連結傳給你。</p><button id="ask" class="btn main" type="button">產生評分連結</button>
@@ -221,14 +227,24 @@ page({
     ['評審是真人嗎？', '四位評審是自動計算的角色。想要真人意見，敲完後可以產生評分連結，傳給朋友或貼到鍵盤社團。'],
     ['我敲的內容會上傳嗎？', '不會上傳。但評分連結和重播會包含你按了哪些鍵，試打時請不要輸入密碼。'],
   ],
-  scripts: '<script src="../js/keyboard.js"></script>',
+  after: `<section class="offer about" aria-labelledby="ofHead"><div><h2 id="ofHead"></h2><p id="ofSay" class="quote"></p><p id="ofWho" class="who"></p></div>
+<div><p><b>條件</b><br><span id="ofNeed"></span></p><button id="ofGo" class="btn main" type="button">接單</button><p id="ofLog" class="note"></p></div></section>
+`,
+  scripts: '<script src="js/keyboard.js"></script>',
 });
+
+// ---------- 舊網址 /keyboard/ ----------
+fs.writeFileSync(path.join(root, 'keyboard/index.html'), `<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>鍵盤工坊</title><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}">
+<script>location.replace('../' + location.hash);</script><noscript><meta http-equiv="refresh" content="0; url=../"></noscript></head>
+<body><a href="../">鍵盤工坊搬到首頁了</a></body></html>
+`);
 
 // ---------- sitemap ----------
 const date = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(path.join(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['', ...NAV.map(([s]) => s + '/')].map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${date}</lastmod></url>`).join('\n')}
+${NAV.map(([s]) => (s ? s + '/' : '')).map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${date}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 console.log('ok');

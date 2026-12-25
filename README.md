@@ -1,6 +1,20 @@
-# ⚔️ Word Blade 字刃勇者｜英文打字冒險遊戲
+# 鍵盤工坊 ＋ Word Blade 字刃勇者
 
-**▶ 立即遊玩：<https://type.sectools.tw/>**
+| | 網址 |
+| --- | --- |
+| **鍵盤工坊**：線上組一把機械鍵盤，敲給人聽 | <https://type.sectools.tw/> |
+| **Word Blade 字刃勇者**：英文打字冒險遊戲 | <https://type.sectools.tw/game/> |
+
+## 鍵盤工坊
+
+- 選外殼、定位板、軸體、鍵帽、填充等 12 種零件，敲擊聲由 WebAudio 依零件特性即時合成，不是錄音
+- 六把現成組合、剖面圖選零件、A／B 兩把來回比較、單顆鍵帽換色
+- **客人訂單**：依台灣日期每天一位客人，照條件組出他要的聲音
+- 敲 20 秒由四位自動評審打分，並算出換哪個零件能加幾分
+- 評分連結：鍵盤、敲擊紀錄與評語都編在網址 `#` 後面，不需要伺服器
+- 舊網址 `/keyboard/` 與原本首頁的 `/?track=`、`/?daily=`、`/#list=` 會自動轉到新位置
+
+# ⚔️ Word Blade 字刃勇者｜英文打字冒險遊戲
 
 英文打字冒險遊戲。怪物頭上掛著英文單字，打對一個字母，勇者就揮劍砍一下；打完整個字，怪物就被消滅。怪物走到勇者面前會扣血。
 
@@ -16,15 +30,14 @@
 
 ## 每日挑戰、自訂單字與其他頁面
 
-- **每日挑戰**：依台灣日期出題，同一天每個人的題目相同，記錄連續天數。連結 `/?daily=kids|teen|pro`
+- **每日挑戰**：依台灣日期出題，同一天每個人的題目相同，記錄連續天數。連結 `/game/?daily=kids|teen|pro`
 - **自訂單字**（`/custom/`）：貼上課本單字，產生連結與 QR code，學生免註冊。單字寫在網址的 `#` 後面，不會傳到伺服器
 - **錯字複習**：打錯的單字自動收錄，完整打對才移除
 - **分享成績**：結算後產生圖卡，可傳到 LINE、複製或下載
-- **鍵盤工坊**（`/keyboard/`）：選零件組鍵盤，敲擊聲由 WebAudio 即時合成；試打後自動評分，也能用連結請別人評分（鍵盤、錄音與評語都編在網址 `#` 後面）
 - **打字速度測試**（`/typing-test/`）：1／3／5 分鐘
 - **說明頁**：`/elementary/`、`/junior-high/`，附指法圖與單字表
 
-說明頁、工具頁與 `sitemap.xml` 由 `node tools/build-pages.js` 產生，修改單字庫後請重新執行。QR code 使用 Kazuhiko Arase 的 qrcode-generator（MIT）。
+首頁（鍵盤工坊）、說明頁、工具頁與 `sitemap.xml` 由 `node tools/build-pages.js` 產生，修改單字庫後請重新執行。QR code 使用 Kazuhiko Arase 的 qrcode-generator（MIT）。
 
 ## 怎麼玩
 
@@ -67,8 +80,11 @@ python3 -m http.server 8000
 ## 檔案
 
 ```
-index.html     頁面結構與選單
-style.css      介面樣式
+index.html     鍵盤工坊（由 tools/build-pages.js 產生，不要直接改）
+keyboard.css   鍵盤工坊樣式
+js/keyboard.js 鍵盤工坊：零件、聲音合成、評分、分享
+game/          打字遊戲的頁面結構與選單
+style.css      打字遊戲樣式
 js/words.js    單字庫（國小／國中／高手三條路線，含中文字義）
 js/game.js     遊戲引擎：繪圖、怪物、輸入、計分、音效
 ```

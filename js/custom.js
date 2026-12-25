@@ -22,7 +22,7 @@
     if (!words.length) return;
     const title = $('n').value.trim(), url = L.link({ level: $('l').value, title: title || '自訂單字', words });
     $('u').value = url;
-    $('pl').href = url.replace(L.SITE, '../');
+    $('pl').href = url.replace(L.SITE, '../game/');
     $('ln').href = 'https://line.me/R/share?text=' + encodeURIComponent(`${title || '英文單字'}（${words.length} 個單字）\n打開就能玩：\n${url}`);
     $('cp').textContent = '複製連結';
     // 內容太長時 QR code 會太密，手機掃不到，改請老師傳連結

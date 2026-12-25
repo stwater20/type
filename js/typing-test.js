@@ -80,7 +80,7 @@
     const bad = Object.entries(miss).sort((x, y) => y[1] - x[1]).slice(0, 4);
     $('rk').textContent = bad.length ? '最常打錯：' + bad.map(([k, n]) => `${k === ' ' ? '空白' : k}（${n} 次）`).join('、') : '';
     const t = w < 25 ? ['kids', '從指法開始練'] : w < 45 ? ['teen', '用單字打怪加速'] : ['pro', '挑戰高手路線'];
-    $('tr').href = '../?track=' + t[0]; $('tr').textContent = t[1];
+    $('tr').href = '../game/?track=' + t[0]; $('tr').textContent = t[1];
     $('sh').textContent = '複製成績';
     $('res').hidden = false; $('res').focus({ preventScroll: true }); $('res').scrollIntoView({ block: 'nearest' });
   }

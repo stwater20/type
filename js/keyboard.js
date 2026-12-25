@@ -3,7 +3,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const SITE = 'https://type.sectools.tw/keyboard/';
+  const SITE = 'https://type.sectools.tw/';
+  const SVG = 'http://www.w3.org/2000/svg';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   // ---------- 零件 ----------
@@ -38,9 +39,36 @@
     { n: '老電腦', bg: '#c9c5b8', shell: '#a39e8d', a: '#ece8da', m: '#b4af9f', x: '#4a6a8c' },
     { n: '莓果', bg: '#f3d6dc', shell: '#7d2f49', a: '#fff3f3', m: '#e08ba0', x: '#7d2f49' },
     { n: '炭火', bg: '#231f1f', shell: '#121010', a: '#3c3736', m: '#2a2625', x: '#ef5b35' },
+    { n: '海鹽', bg: '#cfe0e6', shell: '#f4f7f8', a: '#ffffff', m: '#8fb3c2', x: '#e2725b' },
+    { n: '薰衣草', bg: '#2c2540', shell: '#463a63', a: '#e9e2f7', m: '#8d7bb8', x: '#ffd27a' },
   ];
   const PAINT = ['#ffffff', '#1f1f24', '#e5484d', '#f5a524', '#f7d94c', '#4cb782', '#3e8bff', '#9b6bff'];
   const DEFAULT = { p: [1, 2, 0, 2, 1, 1, 0, 1, 1, 1, 1, 0], t: 0, k: {} };
+
+  // 現成組合，不懂零件的人從這裡開始
+  // 順序同 PARTS：配列 外殼 定位板 結構 填充 背面 軸體 力道 潤軸 衛星軸 鍵帽 燈光
+  const PRESETS = [
+    { n: '咖啡店', d: '低沉乾淨', t: 0, p: [1, 2, 0, 2, 1, 1, 0, 1, 1, 1, 1, 0] },
+    { n: '麻將桌', d: '清脆大聲', t: 2, p: [3, 1, 4, 0, 0, 0, 2, 2, 1, 1, 0, 0] },
+    { n: '深夜宿舍', d: '幾乎沒聲音', t: 1, p: [1, 2, 1, 2, 2, 1, 3, 1, 1, 1, 1, 1] },
+    { n: '木頭書桌', d: '厚實短促', t: 7, p: [0, 3, 0, 2, 2, 1, 1, 2, 1, 1, 2, 0] },
+    { n: '學校電腦教室', d: '空空的、會晃', t: 3, p: [3, 0, 2, 0, 0, 0, 1, 3, 0, 0, 0, 0] },
+    { n: '宅宅房間', d: '亮、有燈光', t: 5, p: [2, 1, 3, 1, 1, 0, 0, 0, 1, 1, 0, 2] },
+  ];
+  // 客人訂單：need 用評審同一套分數，lock 是不能換的零件
+  const ORDERS = [
+    { who: '圖書館志工', say: '我坐在閱覽區，聲音要小，但完全沒聲音我又會打錯。', need: [['quiet', 1, 78], ['quiet', -1, 94]], lock: {} },
+    { who: '夜班護理師', say: '半夜寫紀錄不能吵到病人，可是太悶的聲音會讓我想睡。', need: [['quiet', 1, 62], ['bright', 1, 45]], lock: {} },
+    { who: '國文老師', say: '我只喜歡木頭。聲音要沉，別太吵。', need: [['deep', 1, 82], ['quiet', 1, 60]], lock: { case: 3 } },
+    { who: '麻將館老闆', say: '就是要那個脆！但不要叮叮噹噹的雜音。', need: [['bright', 1, 88]], lock: {} },
+    { who: '預算很緊的學生', say: '我只有塑膠外殼，幫我弄得低沉一點。', need: [['deep', 1, 72]], lock: { case: 0, mount: 0 } },
+    { who: '直播主', say: '觀眾想聽到按鍵聲，要亮，但我不要有聲段落軸。', need: [['bright', 1, 80], ['quiet', -1, 45]], lock: { sw: 0 } },
+    { who: '遠距工程師', say: '開會都在打字，同事一直叫我靜音。但我離不開鋁殼。', need: [['quiet', 1, 82]], lock: { case: 1 } },
+    { who: '小說家', say: '要像雨打在屋頂上，低低的、不刺耳，也不能太安靜。', need: [['deep', 1, 75], ['quiet', -1, 62]], lock: {} },
+    { who: '黃銅收藏家', say: '黃銅定位板不能換。其他隨你，給我低沉的聲音。', need: [['deep', 1, 62]], lock: { plate: 4 } },
+    { who: '剛搬家的室友', say: '我有鍵盤強迫症，要清脆，可是室友在睡覺。', need: [['bright', 1, 55], ['quiet', 1, 55]], lock: {} },
+  ];
+  const TASTE_NAME = { deep: '低沉', bright: '清脆', quiet: '安靜' };
 
   // ---------- 配列 ----------
   const K = (s) => s.split(' ');
@@ -115,7 +143,8 @@
   const taste = (t, p) => { const [lo, hi] = RANGE[t]; return Math.round(((TASTE[t](acoustics(p)) - lo) / (hi - lo)) * 100); };
 
   // ---------- 合成 ----------
-  let ac = null, master = null, bank = null, bankKey = '';
+  let ac = null, master = null, out = null, bank = null, bankKey = '', volume = 0.8;
+  try { const v = parseFloat(localStorage.getItem('wordblade:kbvol')); if (v >= 0 && v <= 1) volume = v; } catch (e) { /* 無痕模式 */ }
   const SR = 44100;
   function synth(a, kind, up, seed) {
     const n = Math.floor(SR * (0.16 + a.decay * 0.1 + a.ping * 0.2)), out = new Float32Array(n);
@@ -153,7 +182,12 @@
   function audio() {
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-      ac = new AC({ latencyHint: 'interactive' }); master = ac.createDynamicsCompressor(); master.threshold.value = -8; master.connect(ac.destination);
+      ac = new AC({ latencyHint: 'interactive' }); master = ac.createDynamicsCompressor(); master.threshold.value = -8; 
+      out = ac.createGain(); out.gain.value = volume ** 1.6; master.connect(out); out.connect(ac.destination);
+      // 很短的桌面反射，聲音才不會像貼在耳朵上
+      const ir = ac.createBuffer(2, Math.floor(ac.sampleRate * 0.14), ac.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp += 0.35 * (Math.random() * 2 - 1 - lp); d[i] = lp * Math.exp(-i / (ac.sampleRate * 0.028)); } }
+      const cv = ac.createConvolver(), wet = ac.createGain(); cv.buffer = ir; wet.gain.value = 0.22; master.connect(cv); cv.connect(wet); wet.connect(out);
     }
     if (ac.state !== 'running') ac.resume();
     return ac;
@@ -166,13 +200,15 @@
     if (!audio()) return;
     const s = pickSound(key, up);
     if (!s.buf) { s.buf = ac.createBuffer(1, s.data.length, SR); s.buf.copyToChannel(s.data, 0); }
-    const src = ac.createBufferSource(); src.buffer = s.buf; src.playbackRate.value = rateOf(key);
-    if (ac.createStereoPanner) { const pan = ac.createStereoPanner(); pan.pan.value = ((key.x + key.w / 2) / lay().w - 0.5) * 0.7; src.connect(pan).connect(master); } else src.connect(master);
+    const src = ac.createBufferSource(), vel = ac.createGain(); src.buffer = s.buf; src.playbackRate.value = rateOf(key) * (0.99 + Math.random() * 0.02); vel.gain.value = 0.86 + Math.random() * 0.22;
+    if (ac.createStereoPanner) { const pan = ac.createStereoPanner(); pan.pan.value = ((key.x + key.w / 2) / lay().w - 0.5) * 0.7; src.connect(vel).connect(pan).connect(master); } else src.connect(vel).connect(master);
     src.start();
   }
 
   // ---------- 狀態、編碼 ----------
-  let build = structuredClone(DEFAULT), take = null, paint = null, mode = 'build';
+  let build = structuredClone(DEFAULT), take = null, paint = null, mode = 'build', group = 'sw', order = null;
+  const slots = [build, null]; let cur = 0;
+  const setBuild = (b) => { build = b; slots[cur] = b; };
   const lay = () => LAYOUTS[build.p[LAYOUT]];
   const toB64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const fromB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -192,7 +228,7 @@
     for (let i = 2; i + 2 < a.length && ev.length < MAX_EV; i += 3) { t += a[i + 1] * 8; if (a[i] < n) ev.push({ i: a[i], t, d: a[i + 2] * 8 }); }
     return ev.length ? { ev, acc: Math.min(100, a[0]), wpm: a[1] } : null;
   }
-  const save = () => { try { localStorage.setItem('wordblade:keyboard', encBuild(build)); } catch (e) { /* 無痕模式 */ } };
+  const save = () => { if (order) return; try { localStorage.setItem('wordblade:keyboard', encBuild(build)); } catch (e) { /* 無痕模式 */ } };
 
   // ---------- 畫鍵盤 ----------
   const lum = (h) => { const c = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -214,26 +250,133 @@
     });
   }
 
-  // ---------- 零件選單 ----------
-  function drawParts() {
-    const box = $('parts'); box.textContent = '';
-    const group = (name, opts, cur, pick, desc) => {
-      const f = el('div', 'part'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', name);
-      const h = el('div', 'part-h'); h.append(el('b', '', name), el('span', '', desc)); f.appendChild(h);
-      const r = el('div', 'opts');
-      opts.forEach((o, i) => { const b = el('button', 'opt', o.label); b.type = 'button'; if (o.color) { b.style.setProperty('--sw', o.color); b.classList.add('swatch'); } b.setAttribute('aria-pressed', String(i === cur)); b.addEventListener('click', () => { pick(i); const again = [...box.querySelectorAll('.part')].find((x) => x.getAttribute('aria-label') === name); if (again) again.querySelectorAll('button')[i].focus({ preventScroll: true }); }); r.appendChild(b); });
-      f.appendChild(r); box.appendChild(f);
+  // ---------- 剖面圖 ----------
+  const GROUPS = [
+    { id: 'look', n: '外觀', parts: ['layout', 'light'] }, { id: 'caps', n: '鍵帽', parts: ['caps'] }, { id: 'sw', n: '軸體', parts: ['sw', 'force', 'lube', 'stab'] },
+    { id: 'inner', n: '內部', parts: ['plate', 'foam', 'tape'] }, { id: 'case', n: '外殼', parts: ['case', 'mount'] },
+  ];
+  const mix = (h, t, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + parseInt(t.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  function drawStack() {
+    const box = $('stack'), T = THEMES[build.t], S = 12.5; box.textContent = '';
+    const P = (id) => build.p[pi(id)];
+    const pt = (x, y, z) => `${(62 + (x - y) * 0.866 * S).toFixed(1)},${(150 + (x + y) * 0.46 * S - z * S).toFixed(1)}`;
+    const poly = (g, pts, fill) => { const e = document.createElementNS(SVG, 'polygon'); e.setAttribute('points', pts.join(' ')); e.setAttribute('fill', fill); g.appendChild(e); return e; };
+    const slab = (g, x, y, z, w, d, h, c) => {
+      poly(g, [pt(x, y + d, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x, y + d, z + h)], mix(c, '#000000', 0.22));
+      poly(g, [pt(x + w, y, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x + w, y, z + h)], mix(c, '#000000', 0.4));
+      poly(g, [pt(x, y, z + h), pt(x + w, y, z + h), pt(x + w, y + d, z + h), pt(x, y + d, z + h)], c);
     };
-    group('配色', THEMES.map((t) => ({ label: t.n, color: t.x })), build.t, (i) => { build.t = i; change(); }, '整張桌墊會一起換');
-    PARTS.forEach((p, pIdx) => group(p.name, p.opts.map((o) => ({ label: o[0] })), build.p[pIdx], (i) => { if (pIdx === LAYOUT && build.p[pIdx] !== i) build.k = {}; build.p[pIdx] = i; change(); demo(); }, p.opts[build.p[pIdx]][1]));
+    const layer = (id) => { const g = document.createElementNS(SVG, 'g'); g.setAttribute('class', 'layer' + (group === id ? ' on' : '')); g.dataset.g = id; box.appendChild(g); return g; };
+    const cs = layer('case'), shell = [T.shell, mix(T.shell, '#c9ced6', 0.45), mix(T.shell, T.bg, 0.45), '#8a5a35'][P('case')];
+    slab(cs, 0, 0, 0, 10, 4.4, 1, shell); slab(cs, 0.4, 0.4, 1, 9.2, 3.6, 0.01, mix(shell, '#000000', 0.45));
+    const inn = layer('inner');
+    slab(inn, 0.4, 0.4, 2.5, 9.2, 3.6, 0.18, P('tape') ? '#d8c48f' : '#2f6b4f');
+    if (P('foam')) slab(inn, 0.4, 0.4, 3.4, 9.2, 3.6, P('foam') === 2 ? 0.7 : 0.35, '#4a4a50');
+    slab(inn, 0.4, 0.4, 4.7, 9.2, 3.6, 0.2, ['#dfe6ea', '#f3efe4', '#3c5a4a', '#b9bfc7', '#cfa04a'][P('plate')]);
+    const grid = (g, z, size, h, col) => { for (let y = 0; y < 3; y++) for (let x = 0; x < 8; x++) slab(g, 0.5 + x * 1.15 + (1 - size) / 2, 0.5 + y * 1.15 + (1 - size) / 2, z, size, size, h, col(x, y)); };
+    grid(layer('sw'), 6.1, 0.62, 0.55, () => ['#d8483f', '#9a6a48', '#3d78c9', '#d99bb0'][P('sw')]);
+    const ch = P('caps') === 2 ? 1.05 : P('caps') ? 0.7 : 0.55;
+    grid(layer('caps'), 8.4, 1.02, ch, (x, y) => (x === 7 && y === 1 ? T.x : x === 0 || x === 7 ? T.m : T.a));
+  }
+  function pickGroup(id, focus) { group = id; if (id !== 'look') paint = null; drawTabs(); drawStack(); drawParts(); drawPaint(); if (focus) $('tab_' + id).focus(); }
+  function drawTabs() {
+    const box = $('tabs'); box.textContent = '';
+    GROUPS.forEach((g, n) => {
+      const b = el('button', 'tab'); b.type = 'button'; b.id = 'tab_' + g.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(g.id === group)); b.setAttribute('aria-controls', 'parts'); b.tabIndex = g.id === group ? 0 : -1;
+      const now = g.id === 'look' ? THEMES[build.t].n : PARTS[pi(g.parts[0])].opts[build.p[pi(g.parts[0])]][0];
+      b.append(el('b', '', g.n), el('span', '', now)); b.addEventListener('click', () => pickGroup(g.id));
+      b.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); pickGroup(GROUPS[(n + d + GROUPS.length) % GROUPS.length].id, true); });
+      box.appendChild(b);
+    });
+  }
+
+  // ---------- 零件選項 ----------
+  // 換成這個零件後，聲音會往哪個方向變
+  function hint(pIdx, n) {
+    const p = build.p.slice(); p[pIdx] = n; const a = acoustics(build.p), b = acoustics(p);
+    return [[(b.pitch - a.pitch) / 0.08, '更清脆', '更低沉'], [(b.loud - a.loud) / 0.05, '更大聲', '更安靜'], [(b.clean - a.clean) / 0.03, '更乾淨', '雜音變多']]
+      .filter((x) => Math.abs(x[0]) >= 1).sort((x, y) => Math.abs(y[0]) - Math.abs(x[0])).slice(0, 2).map((x) => (x[0] > 0 ? x[1] : x[2])).join('、');
+  }
+  function drawParts() {
+    const box = $('parts'), G = GROUPS.find((g) => g.id === group); box.textContent = ''; box.setAttribute('aria-labelledby', 'tab_' + group);
+    const add = (name, opts, now, pick) => {
+      const f = el('div', 'part'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', name); f.appendChild(el('h3', '', name));
+      const row = el('div', 'opts' + (opts[0].d == null ? ' slim' : ''));
+      opts.forEach((o, i) => {
+        const b = el('button', 'opt'); b.type = 'button'; b.append(el('b', '', o.n)); if (o.d != null) b.append(el('span', '', o.d)); if (o.hint) b.append(el('em', '', o.hint));
+        if (o.color) { b.classList.add('swatch'); b.style.setProperty('--sw', o.color); b.style.setProperty('--sw2', o.color2); }
+        b.setAttribute('aria-pressed', String(i === now)); b.disabled = !!o.off;
+        b.addEventListener('click', () => { pick(i); const again = [...box.querySelectorAll('.part')].find((x) => x.getAttribute('aria-label') === name); if (again) again.querySelectorAll('button')[i].focus({ preventScroll: true }); });
+        row.appendChild(b);
+      });
+      f.appendChild(row); box.appendChild(f);
+    };
+    if (group === 'look') add('配色', THEMES.map((t) => ({ n: t.n, color: t.a, color2: t.x })), build.t, (i) => { build.t = i; change(); });
+    for (const id of G.parts) {
+      const i = pi(id), P = PARTS[i], lock = order ? order.lock[id] : undefined;
+      add(P.name, P.opts.map((o, n) => ({ n: o[0], d: lock != null && n !== lock ? '客人不給換' : o[1], hint: n === build.p[i] ? '' : hint(i, n), off: lock != null && n !== lock })), build.p[i], (n) => { if (id === 'layout' && build.p[i] !== n) build.k = {}; build.p[i] = n; change(); demo(); });
+    }
   }
   function drawPaint() {
+    $('paintbox').hidden = group !== 'look';
     const box = $('paint'); box.textContent = '';
     PAINT.forEach((c, i) => { const b = el('button', 'dot'); b.type = 'button'; b.style.setProperty('--sw', c); b.setAttribute('aria-label', '顏色 ' + ['白', '黑', '紅', '橘', '黃', '綠', '藍', '紫'][i]); b.setAttribute('aria-pressed', String(paint === i)); b.addEventListener('click', () => { paint = paint === i ? null : i; drawPaint(); }); box.appendChild(b); });
     $('board').classList.toggle('painting', paint != null);
     $('paintHint').textContent = paint == null ? '選一個顏色，再點鍵盤上的鍵' : '點鍵上色，同色再點一次就恢復。按同一個顏色結束。';
     $('unpaint').hidden = !Object.keys(build.k).length;
   }
+  function drawPresets() {
+    const box = $('presets'); box.textContent = ''; const L = build.p[LAYOUT];
+    PRESETS.forEach((q) => {
+      const on = q.t === build.t && q.p.every((v, i) => i === LAYOUT || v === build.p[i]), b = el('button', 'preset'); b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+      b.append(el('b', '', q.n), el('span', '', q.d)); b.disabled = !!order;
+      b.addEventListener('click', () => { const p = q.p.slice(); if (window.innerWidth < 600) p[LAYOUT] = L; setBuild({ p, t: q.t, k: {} }); change(); demo(); }); box.appendChild(b);
+    });
+  }
+  // 目前這把按一下的聲波
+  function drawWave() {
+    const c = $('wave'), x = c.getContext('2d'), d = getBank()[0][0][0].data, w = c.width, h = c.height, n = Math.floor(SR * 0.09);
+    x.clearRect(0, 0, w, h); x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink');
+    for (let i = 0; i < w; i += 5) { let m = 0; const a = Math.floor((i / w) * n), b = Math.floor(((i + 5) / w) * n); for (let j = a; j < b; j++) m = Math.max(m, Math.abs(d[j] || 0)); const bar = Math.max(2, Math.sqrt(m) * h); x.fillRect(i, (h - bar) / 2, 3, bar); }
+  }
+
+  // ---------- A／B 比較 ----------
+  function drawSlots() { $('slotA').setAttribute('aria-pressed', String(cur === 0)); $('slotB').setAttribute('aria-pressed', String(cur === 1)); $('slotA').disabled = $('slotB').disabled = $('dice').disabled = !!order; $('slotHint').textContent = slots[1] ? '兩把來回切，差別最明顯' : '按 B 會複製一把，改了再切回來聽'; }
+  function pickSlot(n) { if (n === cur) { demo(); return; } if (!slots[n]) slots[n] = structuredClone(build); cur = n; build = slots[n]; change(); demo(); }
+
+  // ---------- 客人訂單 ----------
+  const dayNo = () => Math.floor((Date.now() + 8 * 3600e3) / 864e5);
+  const orderLog = () => { try { const o = JSON.parse(localStorage.getItem('wordblade:kborder')); return o && Number.isFinite(o.last) && Number.isFinite(o.n) ? o : { last: 0, n: 0 }; } catch (e) { return { last: 0, n: 0 }; } };
+  let offer = ORDERS[dayNo() % ORDERS.length], daily = true;
+  const okNeed = ([t, dir, v], p) => (dir > 0 ? taste(t, p) >= v : taste(t, p) <= v);
+  const needText = ([t, dir, v]) => `${TASTE_NAME[t]} ${v} 分${dir > 0 ? '以上' : '以下'}`;
+  function drawOffer() {
+    const log = orderLog(), done = daily && log.last === dayNo();
+    $('ofHead').textContent = daily ? '今天的客人' : '下一位客人'; $('ofWho').textContent = offer.who; $('ofSay').textContent = `「${offer.say}」`;
+    $('ofNeed').textContent = offer.need.map(needText).join('，') + (Object.keys(offer.lock).length ? `。${Object.entries(offer.lock).map(([id, n]) => `${PARTS[pi(id)].name}固定用${PARTS[pi(id)].opts[n][0]}`).join('，')}` : '');
+    $('ofLog').textContent = log.n ? `你已經交了 ${log.n} 把${done ? '，今天這位很滿意' : ''}` : '每天會來一位新客人'; $('ofGo').textContent = order ? '進行中' : done ? '再做一次' : '接單'; $('ofGo').disabled = !!order;
+  }
+  function drawOrder() {
+    $('orderBar').hidden = !order; if (!order) return;
+    $('obWho').textContent = order.who; const box = $('obNeed'); box.textContent = '';
+    for (const n of order.need) { const good = okNeed(n, build.p), li = el('li', good ? 'yes' : ''); li.append(el('b', '', `${TASTE_NAME[n[0]]} ${taste(n[0], build.p)}`), el('span', '', `要 ${n[2]} ${n[1] > 0 ? '以上' : '以下'}`)); box.appendChild(li); }
+    $('obGo').disabled = !order.need.every((n) => okNeed(n, build.p));
+  }
+  let mine = null;
+  function endOrder() { order = null; setBuild(mine); mine = null; change(); }
+  function startOrder() {
+    stopReplay(); mine = structuredClone(build); order = offer; for (const id in order.lock) build.p[pi(id)] = order.lock[id];
+    // 一開始就達標太無聊，換成最普通的零件
+    if (order.need.every((n) => okNeed(n, build.p))) { const p = PRESETS[4].p.slice(); p[LAYOUT] = build.p[LAYOUT]; for (const id in order.lock) p[pi(id)] = order.lock[id]; build.p = p; }
+    change(); $('presets').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  function deliver() {
+    const log = orderLog(), first = daily && log.last !== dayNo(); log.n++; if (first) log.last = dayNo();
+    try { localStorage.setItem('wordblade:kborder', JSON.stringify(log)); } catch (e) { /* 無痕模式 */ }
+    const who = order.who; daily = false; const rest = ORDERS.filter((o) => o !== offer); offer = rest[Math.floor(Math.random() * rest.length)];
+    endOrder(); $('tkMsg').textContent = `${who}很滿意，這是你交的第 ${log.n} 把。你自己的鍵盤放回來了，下面還有客人在等。`;
+  }
+
   const words = (a) => {
     const tone = a.pitch < -0.45 ? '低沉' : a.pitch < -0.1 ? '偏低' : a.pitch < 0.25 ? '適中' : a.pitch < 0.55 ? '偏脆' : '清脆';
     const body = a.sw === 2 ? '喀喀響' : a.clean > 0.82 ? '乾淨' : a.clean > 0.7 ? '帶點共鳴' : '雜音多';
@@ -243,12 +386,12 @@
     const a = acoustics(build.p); $('tone').textContent = words(a);
     for (const [id, v] of [['mPitch', (a.pitch + 1) / 2], ['mLoud', a.loud], ['mClean', 1 - (a.clean - 0.4) / 0.6]]) $(id).style.left = clamp(v * 100, 2, 98) + '%';
   }
-  function change() { take = null; $('result').hidden = true; drawBoard(); drawParts(); drawPaint(); drawMeter(); save(); }
+  function change() { take = null; $('tkMsg').textContent = ''; $('result').hidden = true; drawBoard(); drawTabs(); drawStack(); drawParts(); drawPaint(); drawPresets(); drawMeter(); drawWave(); drawSlots(); drawOffer(); drawOrder(); save(); }
 
   // ---------- 敲 ----------
   const held = new Map();
   let demoTimers = [];
-  function press(i) { if (held.has(i)) return; const q = lay().keys[i]; held.set(i, performance.now()); nodes[i].classList.add('down'); play(q, false); if (mode === 'take') recDown(i, q); }
+  function press(i) { if (held.has(i)) return; const q = lay().keys[i]; held.set(i, performance.now()); nodes[i].classList.add('down'); play(q, false); $('tryHint').hidden = true; if (mode === 'take') recDown(i, q); }
   function release(i) { if (!held.has(i)) return; const t0 = held.get(i); held.delete(i); if (nodes[i]) nodes[i].classList.remove('down'); if (lay().keys[i]) play(lay().keys[i], true); if (rec) { const e = rec.ev.findLast((x) => x.i === i && x.t0 === t0); if (e) e.d = performance.now() - t0; } }
   function releaseAll() { for (const i of [...held.keys()]) { held.delete(i); if (nodes[i]) nodes[i].classList.remove('down'); } }
   function stopReplay() { demoTimers.forEach(clearTimeout); demoTimers = []; nodes.forEach((n) => n.classList.remove('down')); $('replay').textContent = '重播我敲的'; $('rvPlay').textContent = '播放'; }
@@ -289,7 +432,7 @@
   const SEC = 20;
   let rec = null, tick = 0;
   function startTake() {
-    stopReplay(); paint = null; drawPaint(); mode = 'take'; $('result').hidden = true;
+    stopReplay(); paint = null; drawPaint(); $('tryHint').hidden = true; mode = 'take'; $('result').hidden = true;
     rec = { ev: [], text: LINES.slice().sort(() => Math.random() - 0.5).join(' '), pos: 0, hit: 0, bad: 0, t0: 0 };
     document.body.classList.add('taking'); $('takeBar').hidden = false; $('tkTime').textContent = SEC; drawLine(); $('stage').scrollIntoView({ block: 'start' });
   }
@@ -376,14 +519,20 @@
     x.fillStyle = ink; x.font = `900 46px ${ui}`; x.fillText($('rsTitle').textContent, 80, y, 1040);
     x.font = `400 26px ${ui}`; x.fillText(`${nameOf()}，${words(acoustics(build.p))}`, 80, y + 46, 1040);
     sc.forEach(([n, s], i) => { x.fillStyle = ink; x.font = `800 54px "JetBrains Mono", monospace`; x.fillText(s, 80 + i * 260, y + 136); x.font = `700 24px ${ui}`; x.fillText(n, 80 + i * 260, y + 172); });
-    x.font = `700 22px "JetBrains Mono", monospace`; x.textAlign = 'right'; x.fillText('type.sectools.tw/keyboard', 1120, 870);
+    x.font = `700 22px "JetBrains Mono", monospace`; x.textAlign = 'right'; x.fillText('type.sectools.tw', 1120, 870);
     c.toBlob((b) => download(b, 'keyboard.png'), 'image/png');
   }
   $('go').addEventListener('click', startTake); $('again').addEventListener('click', startTake); $('tkStop').addEventListener('click', cancelTake);
   $('replay').addEventListener('click', () => { if (demoTimers.length) stopReplay(); else { replay(take.ev); $('replay').textContent = '停止'; } });
   $('wav').addEventListener('click', wav); $('card').addEventListener('click', card);
   $('hear').addEventListener('click', demo);
-  $('dice').addEventListener('click', () => { build = { p: PARTS.map((p) => Math.floor(Math.random() * p.opts.length)), t: Math.floor(Math.random() * THEMES.length), k: {} }; change(); demo(); });
+  $('dice').addEventListener('click', () => { if (order) return; const L = build.p[LAYOUT]; setBuild({ p: PARTS.map((p) => Math.floor(Math.random() * p.opts.length)), t: Math.floor(Math.random() * THEMES.length), k: {} }); if (window.innerWidth < 600) build.p[LAYOUT] = L; change(); demo(); });
+  $('stack').addEventListener('click', (e) => { const g = e.target.closest('.layer'); if (g) pickGroup(g.dataset.g); });
+  $('slotA').addEventListener('click', () => pickSlot(0)); $('slotB').addEventListener('click', () => pickSlot(1));
+  $('ofGo').addEventListener('click', startOrder); $('obGo').addEventListener('click', deliver); $('obQuit').addEventListener('click', endOrder);
+  $('vol').value = Math.round(volume * 100);
+  $('vol').addEventListener('input', () => { volume = $('vol').value / 100; if (out) out.gain.value = volume ** 1.6; try { localStorage.setItem('wordblade:kbvol', volume); } catch (e) { /* 無痕模式 */ } });
+  $('vol').addEventListener('change', demo);
   $('unpaint').addEventListener('click', () => { build.k = {}; drawBoard(); drawPaint(); save(); });
   $('ask').addEventListener('click', () => {
     const url = `${SITE}#kb=${encBuild(build)}.${encTake(take)}`, text = `我組了一把鍵盤，聽聽看我敲的聲音，幫我打個分數：\n${url}`;
@@ -395,13 +544,13 @@
   const cleanText = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
   let raw = '';
   function openReview(b, t, kbPart) {
-    build = b; take = t; raw = kbPart; mode = 'review'; document.body.dataset.view = 'review'; drawBoard(); drawMeter(); $('review').hidden = false;
+    setBuild(b); take = t; raw = kbPart; $('tryHint').hidden = true; mode = 'review'; document.body.dataset.view = 'review'; drawBoard(); drawMeter(); $('review').hidden = false;
     $('rvDesc').textContent = PARTS.filter((p) => p.id !== 'light').map((p) => `${p.name} ${p.opts[b.p[PARTS.indexOf(p)]][0]}`).join('，');
     $('rvPlay').hidden = !t;
   }
   function openReply(b, t, d) {
     openReview(b, t, ''); document.body.dataset.view = 'reply'; $('rvForm').hidden = true; $('reply').hidden = false; $('rvHead').textContent = `${d.name || '有人'}評了你的鍵盤`;
-    const l = $('rpScores'); l.textContent = ''; ITEMS.forEach(([, n], i) => { const li = el('li'); li.append(el('strong', '', d.s[i]), el('span', '', n)); l.appendChild(li); });
+    const l = $('rpScores'); l.textContent = ''; ITEMS.forEach(([, n], i) => { const li = el('li'); li.append(el('strong', '', d.s[i]), el('span', '', `${n}（滿分 10）`)); l.appendChild(li); });
     $('rpText').textContent = d.text ? `「${d.text}」` : '';
   }
   ITEMS.forEach(([id]) => $('r_' + id).addEventListener('input', () => ($('o_' + id).textContent = $('r_' + id).value)));
@@ -423,11 +572,13 @@
         openReview(b, t, location.hash.slice(4).split('~')[0]); return;
       }
     } catch (e) { /* 連結壞掉就當作沒有 */ }
-    if (m || /^#(kb|rv)=/.test(location.hash)) $('tkMsg').textContent = '這個連結不完整，請對方再傳一次。你也可以自己組一把。';
-    try { build = decBuild(localStorage.getItem('wordblade:keyboard')) || build; } catch (e) { /* 沒有存檔 */ }
+    const broken = m || /^#(kb|rv)=/.test(location.hash);
+    if (window.innerWidth < 600) build.p[LAYOUT] = 0;
+    try { setBuild(decBuild(localStorage.getItem('wordblade:keyboard')) || build); } catch (e) { /* 沒有存檔 */ }
     change();
+    if (broken) $('tkMsg').textContent = '這個連結不完整，請對方再傳一次。你也可以自己組一把。';
   }
   window.addEventListener('hashchange', () => location.reload());
-  window.__kb = { get build() { return build; }, get take() { return take; }, LAYOUTS, PARTS, acoustics, taste, synth, encTake, decTake };
+  window.__kb = { ORDERS, PRESETS, okNeed, words, pi, get order() { return order; }, get build() { return build; }, get take() { return take; }, LAYOUTS, PARTS, acoustics, taste, synth, encTake, decTake };
   route();
 })();

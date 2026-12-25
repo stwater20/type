@@ -1,7 +1,7 @@
 /* 單字表共用工具：解析老師貼上的單字、編成分享連結、產生每日挑戰題目 */
 window.WBLists = (() => {
   'use strict';
-  const SITE = 'https://type.sectools.tw/';
+  const SITE = 'https://type.sectools.tw/game/';
   const MAX_WORDS = 60, MAX_LEN = 40, MAX_MEANING = 30, MAX_TITLE = 24;
   const LEVELS = ['kids', 'teen', 'pro'];
 
