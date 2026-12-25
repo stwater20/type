@@ -28,7 +28,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html style.css pages.css js elementary junior-high typing-test custom favicon.svg manifest.webmanifest sitemap.xml robots.txt CNAME *.png _site/
+          cp -r index.html style.css pages.css keyboard.css js keyboard elementary junior-high typing-test custom favicon.svg manifest.webmanifest sitemap.xml robots.txt CNAME *.png _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -4,13 +4,13 @@ const root = path.join(__dirname, '..'), SITE = 'https://type.sectools.tw/';
 global.window = {}; (0, eval)(fs.readFileSync(path.join(root, 'js/words.js'), 'utf8'));
 const W = window.WORDS;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const NAV = [['elementary', '國小英打'], ['junior-high', '國中單字'], ['typing-test', '速度測試'], ['custom', '自訂單字']];
+const NAV = [['keyboard', '鍵盤工坊'], ['elementary', '國小英打'], ['junior-high', '國中單字'], ['typing-test', '速度測試'], ['custom', '自訂單字']];
 const FONTS = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;700;900&family=Silkscreen:wght@400;700&display=swap';
 
 const words = (list) => `<ul class="words">${list.map((e) => `<li><b>${esc(e.w)}</b><span>${esc(e.m)}</span></li>`).join('')}</ul>`;
 const faqHtml = (faq) => faq.map(([q, a]) => `<h3>${q}</h3>\n<p>${a}</p>`).join('\n');
 
-function page({ slug, title, h1, desc, lead, body, faq, app, scripts = '' }) {
+function page({ slug, title, h1, desc, lead, body, faq, app, css = '', wrapFaq = false, scripts = '' }) {
   const url = SITE + slug + '/';
   const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: '字刃勇者', item: SITE }, { '@type': 'ListItem', position: 2, name: h1, item: url }] }];
@@ -37,7 +37,7 @@ function page({ slug, title, h1, desc, lead, body, faq, app, scripts = '' }) {
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="../pages.css">
+<link rel="stylesheet" href="../pages.css">${css}
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -48,7 +48,7 @@ function page({ slug, title, h1, desc, lead, body, faq, app, scripts = '' }) {
 <h1>${h1}</h1>
 <p class="lead">${lead}</p>
 ${body}
-${faq ? `<h2>常見問題</h2>\n${faqHtml(faq)}` : ''}
+${wrapFaq ? '<section class="about">' : ''}${faq ? `<h2>常見問題</h2>\n${faqHtml(faq)}` : ''}${wrapFaq ? '</section>' : ''}
 </main>
 <footer class="foot"><div class="wrap"><a href="../">回到打字遊戲</a><span>由 <a href="https://sectools.tw/">SecTools.tw</a> 製作</span><a href="https://sectools.tw/support">小額贊助</a></div></footer>
 ${scripts}
@@ -179,6 +179,49 @@ page({
     ['這個成績可以當檢定證明嗎？', '不行，這是自我練習用的測試。需要證書請報考正式的英打檢定。'],
   ],
   scripts: '<script src="../js/typing-test.js"></script>',
+});
+
+// ---------- 鍵盤工坊 ----------
+const rate = (id, n) => `<label class="rate" style="font-weight:700"><span>${n}</span><input id="r_${id}" type="range" min="1" max="10" value="7"><output id="o_${id}">7</output></label>`;
+const meter = (a, id, b) => `<span>${a}</span><div><i id="${id}"></i></div><span>${b}</span>`;
+page({
+  slug: 'keyboard', h1: '鍵盤工坊', app: '鍵盤工坊', wrapFaq: true, css: '\n<link rel="stylesheet" href="../keyboard.css">',
+  title: '鍵盤模擬器｜線上組一把機械鍵盤，試聽軸體與敲擊聲，自動評分',
+  desc: '免費線上機械鍵盤模擬器。自己選外殼、定位板、軸體、鍵帽和填充，用真的鍵盤敲就能聽到聲音變化，敲 20 秒由四種口味的評審打分，也能傳給朋友評分。',
+  lead: '選零件，直接敲你手邊的鍵盤，聲音會跟著變。敲滿意了就送去評分。',
+  body: `<div class="work">
+<section id="stage" class="stage">
+<div id="takeBar" class="takebar" hidden><output id="tkTime">20</output><div id="tkText" class="tk-text"></div><button id="tkStop" class="btn" type="button">取消</button></div>
+<div class="fit"><div id="board" class="board" role="img" aria-label="你組的鍵盤"><div id="keys"></div></div></div>
+</section>
+<p id="tkMsg" class="status" role="status"></p>
+<div class="bench">
+<div id="parts" class="parts"></div>
+<aside class="side"><p class="note" style="margin:0">現在的聲音</p><h2 id="tone"></h2>
+<div class="meter">${meter('低沉', 'mPitch', '清脆')}${meter('安靜', 'mLoud', '大聲')}${meter('乾淨', 'mClean', '雜')}</div>
+<button id="go" class="btn main" type="button">敲 20 秒，送去評分</button>
+<button id="hear" class="btn" type="button">敲幾下聽聽看</button>
+<button id="dice" class="btn" type="button">隨機組一把</button>
+<div class="paintbox"><b>單顆鍵帽換色</b><p id="paintHint"></p><div id="paint" class="dots"></div><button id="unpaint" class="link" type="button" hidden>全部恢復原色</button></div></aside>
+</div></div>
+<section id="result" class="result" hidden aria-label="評分結果"><h2 id="rsTitle"></h2><p id="rsSub"></p><ol id="judges" class="judges"></ol>
+<div class="row"><button id="replay" class="btn" type="button">重播我敲的</button><button id="again" class="btn" type="button">再敲一次</button><button id="card" class="btn" type="button">下載圖卡</button><button id="wav" class="btn" type="button">下載錄音</button></div>
+<div class="ask"><h2>想聽真人怎麼說？</h2><p>連結裡有這把鍵盤和你剛剛敲的 20 秒。對方不用註冊，聽完打分數，再把回覆連結傳給你。</p><button id="ask" class="btn main" type="button">產生評分連結</button>
+<div id="rvLink" hidden><label for="rvUrl">評分連結</label><input id="rvUrl" type="text" readonly><div class="row"><button id="rvCopy" class="btn main" type="button">複製連結</button><a id="rvLine" class="btn" target="_blank" rel="noopener noreferrer">傳到 LINE</a></div></div></div></section>
+<section id="review" hidden><h2 id="rvHead">幫這把鍵盤打分數</h2><p id="rvDesc" class="note"></p><button id="rvPlay" class="btn main" type="button">播放</button>
+<form id="rvForm">${rate('sound', '聲音')}${rate('look', '外觀')}${rate('hand', '敲打節奏')}
+<label for="rvName">你的名字（可以不填）</label><input id="rvName" type="text" maxlength="16"><label for="rvText">想說的話</label><input id="rvText" type="text" maxlength="120" placeholder="例如：空白鍵很穩，但整體可以再低沉一點">
+<div class="row"><button class="btn main" type="submit">產生回覆連結</button></div></form>
+<div id="rpLink" hidden><label for="rpUrl">把這個連結傳回去</label><input id="rpUrl" type="text" readonly><div class="row"><button id="rpCopy" class="btn main" type="button">複製回覆連結</button><a id="rpLine" class="btn" target="_blank" rel="noopener noreferrer">傳到 LINE</a></div></div>
+<div id="reply" hidden><ul id="rpScores" class="scores"></ul><p id="rpText" class="quote"></p></div>
+<div class="row"><button id="mine" class="btn" type="button">我也要組一把</button></div></section>`,
+  faq: [
+    ['這些聲音是真的鍵盤錄音嗎？', '不是，是用程式依零件特性即時合成的。它能讓你聽出軟定位板比較低沉、鋁殼比較亮這類方向上的差別，但不等於某一款真實產品的聲音，買之前還是要聽實機。'],
+    ['分數怎麼來的？', '低沉派、清脆派和圖書館管理員只看聲音，分數代表這把在所有零件組合裡的位置，0 分是最不合，100 分是最合。速記員看手感、你的節奏和正確率。四位的口味互相衝突，沒有一把能全部滿分。'],
+    ['評審是真人嗎？', '四位評審是自動計算的角色。想要真人意見，敲完後可以產生評分連結，傳給朋友或貼到鍵盤社團。'],
+    ['我敲的內容會上傳嗎？', '不會上傳。但評分連結和重播會包含你按了哪些鍵，試打時請不要輸入密碼。'],
+  ],
+  scripts: '<script src="../js/keyboard.js"></script>',
 });
 
 // ---------- sitemap ----------
